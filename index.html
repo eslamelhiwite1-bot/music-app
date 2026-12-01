@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DJ Hwaity</title>
+<style>body{margin:0;background:#0f0f14;color:#fff;font-family:sans-serif}header{padding:16px;font-size:20px;font-weight:bold}
+#q{width:calc(100% - 32px);margin:0 16px;padding:12px;border-radius:12px;border:0;background:#22222c;color:#fff;font-size:16px}
+.s{display:flex;align-items:center;gap:12px;padding:10px 16px}.s img{width:52px;height:52px;border-radius:8px}.s div{flex:1;min-width:0}
+.s b,.s span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.s span{color:#aaa;font-size:13px}
+#bar{position:fixed;bottom:0;left:0;right:0;background:#1a1a22;padding:8px}audio{width:100%}</style></head>
+<body><header>DJ Hwaity</header>
+<input id="q" placeholder="Search songs" enterkeyhint="search"><div id="r" style="padding-bottom:80px"></div>
+<div id="bar"><audio id="a" controls></audio></div>
+<script>
+const q=document.getElementById('q'),r=document.getElementById('r'),a=document.getElementById('a');
+q.addEventListener('keydown',async e=>{if(e.key!=='Enter')return;
+ const j=await (await fetch('https://itunes.apple.com/search?media=music&limit=25&term='+encodeURIComponent(q.value))).json();
+ r.innerHTML='';j.results.forEach(t=>{const d=document.createElement('div');d.className='s';
+ d.innerHTML='<img src="'+t.artworkUrl100+'"><div><b></b><span></span></div>';
+ d.querySelector('b').textContent=t.trackName;d.querySelector('span').textContent=t.artistName;
+ d.onclick=()=>{a.src=t.previewUrl;a.play()};r.appendChild(d)})});
+</script></body></html>
