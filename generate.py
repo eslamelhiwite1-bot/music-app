@@ -27,7 +27,8 @@ w("android/app/src/main/AndroidManifest.xml", f"""<?xml version="1.0" encoding="
 </manifest>
 """)
 w(f"android/app/src/main/java/{PKG.replace('.','/')}/MainActivity.java", f"""package {PKG};
-import android.app.Activity; import android.os.Bundle; import android.webkit.*;
+import android.app.Activity; import android.os.Bundle; import android.webkit.*; import android.util.Base64;
+import java.io.*; import java.net.*;
 public class MainActivity extends Activity {{
   WebView wv;
   @Override protected void onCreate(Bundle b) {{
@@ -35,10 +36,29 @@ public class MainActivity extends Activity {{
     wv = new WebView(this); setContentView(wv);
     WebSettings s = wv.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
+    s.setAllowUniversalAccessFromFileURLs(true);
+    wv.addJavascriptInterface(new Object() {{
+      @JavascriptInterface public void get(final int id, final String url) {{
+        new Thread(new Runnable() {{ public void run() {{
+          String out = "";
+          try {{
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(10000); c.setReadTimeout(12000); c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) DJHwaity");
+            InputStream in = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
+            ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            out = bo.toString("UTF-8");
+          }} catch (Exception e) {{ out = ""; }}
+          final String js = "window.__nres(" + id + ",'" + Base64.encodeToString(out.getBytes(), Base64.NO_WRAP) + "')";
+          runOnUiThread(new Runnable() {{ public void run() {{ wv.evaluateJavascript(js, null); }} }});
+        }} }}).start();
+      }}
+    }}, "Native");
     wv.setWebViewClient(new WebViewClient()); wv.setWebChromeClient(new WebChromeClient());
     wv.loadUrl("file:///android_asset/index.html");
   }}
-  @Override public void onBackPressed() {{ if (wv.canGoBack()) wv.goBack(); else super.onBackPressed(); }}
+  @Override public void onBackPressed() {{ wv.evaluateJavascript("(function(){{var f=document.getElementById('full');if(f.style.display=='flex'){{f.style.display='none';return 1}}return 0}})()", new ValueCallback<String>() {{ public void onReceiveValue(String v) {{ if (!"1".equals(v)) MainActivity.super.onBackPressed(); }} }}); }}
 }}
 """)
 os.makedirs("android/app/src/main/assets", exist_ok=True)
