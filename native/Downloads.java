@@ -41,7 +41,7 @@ public class Downloads {
                     Resolver.Res rr = Resolver.resolve(new JSONObject(meta));
                     if (rr.url.length() == 0) throw new Exception("nosrc");
                     if (rr.src.equals("30s")) throw new Exception("preview");
-                    dlUrl = rr.url; ua = rr.ua;
+                    dlUrl = rr.url; if (rr.ua.length() > 0) ua = rr.ua;
                 }
                 HttpURLConnection con = (HttpURLConnection) new URL(dlUrl).openConnection();
                 con.setConnectTimeout(12000); con.setReadTimeout(20000); con.setInstanceFollowRedirects(true);
