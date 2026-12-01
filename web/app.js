@@ -16,7 +16,10 @@ YTM.setPost(post);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = s => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
 const img = u => { if (!u) return ''; const z = S.saver ? 160 : 400; return u.replace(/=w\d+-h\d+/, '=w' + z + '-h' + z).replace(/=s\d+/, '=s' + z); };
-let tmr; const toast = m => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tmr); tmr = setTimeout(() => t.style.display = 'none', 2400); };
+const jl = []; const jlog = m => { jl.unshift(new Date().toLocaleTimeString() + '  ' + m); if (jl.length > 100) jl.pop(); };
+window.onerror = (m, src, ln) => { jlog('JS error: ' + m + ' @' + ln); };
+window.addEventListener('unhandledrejection', e => jlog('JS promise error: ' + (e.reason && e.reason.message || e.reason)));
+let tmr; const toast = (m, ms) => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tmr); tmr = setTimeout(() => t.style.display = 'none', ms || 2400); };
 const saveS = () => store.set('settings', S);
 document.documentElement.style.setProperty('--ac', S.accent);
 const reg = {}; let regN = 0; const keep = arr => { const k = 'l' + (++regN); reg[k] = arr; return k; };
@@ -38,7 +41,7 @@ const srcApi = {
     return ((j.data && j.data.results) || []).map(t => { const dl = t.downloadUrl || [], im = t.image || []; return { id: 'sv' + t.id, title: (t.name || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'), artist: ((t.artists && t.artists.primary) || []).map(a => a.name).join(', '), art: im.length ? (im[im.length - 1].url || im[im.length - 1].link) : '', dur: +t.duration || 0, url: dl.length ? (dl[dl.length - 1].url || dl[dl.length - 1].link) : '', src: 'API', full: true }; }).filter(t => t.url);
   }
 };
-const safe = async p => { try { return await p; } catch (e) { return []; } };
+const safe = async p => { try { return await p; } catch (e) { jlog('Request failed: ' + (e && e.message || e)); return []; } };
 async function searchAll(q) {
   const jobs = {
     songs: S.ytm ? safe(YTM.search(q, 'songs')) : [], albums: S.ytm ? safe(YTM.search(q, 'albums')) : [], artists: S.ytm ? safe(YTM.search(q, 'artists')) : [], playlists: S.ytm ? safe(YTM.search(q, 'playlists')) : [],
@@ -140,7 +143,13 @@ pages.lib = function () {
 pages.more = function () {
   view.innerHTML = `<h1>More</h1><div class="row" data-a="go" data-p="studio"><div class="t"><b>Studio</b><span>Equalizer, bass, 3D widen, reverb, pan, fade, speed</span></div></div>
   <div class="row" data-a="go" data-p="stats"><div class="t"><b>Stats</b><span>Listening time, top songs and artists</span></div></div>
+  <div class="row" data-a="go" data-p="log"><div class="t"><b>Log</b><span>Why a song did not play, step by step</span></div></div>
   <div class="row" data-a="go" data-p="settings"><div class="t"><b>Settings</b><span>Sources, downloads limit, look</span></div></div>`;
+};
+pages.log = function () {
+  const nat = NAT ? NAT.log() : '(not inside the Android app)';
+  const web = jl.join('\n');
+  view.innerHTML = topb('Log') + '<div class="chips"><div class="chip" data-a="logref">Refresh</div><div class="chip" data-a="logclr">Clear</div></div><h3>Playback</h3><textarea readonly style="width:100%;height:46vh;background:#0f1220;color:#cfd6ff;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(nat || '(empty)') + '</textarea><h3>App</h3><textarea readonly style="width:100%;height:18vh;background:#0f1220;color:#cfd6ff;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(web || '(empty)') + '</textarea>';
 };
 pages.stats = function () {
   const by = Object.values(stats.by); const art = {};
@@ -240,15 +249,18 @@ function onTrack(t) {
   store.set('stats', stats); fetchLyrics(t); updDl();
   document.querySelectorAll('.row.cur').forEach(e => e.classList.remove('cur'));
 }
-let lastSave = 0;
+let lastSave = 0, lastErr = '';
 function applyState(s) {
   playing = s.playing; posMs = s.pos; durMs = s.dur || (q[idx] ? q[idx].dur * 1000 : 0);
   if (s.idx >= 0 && s.idx !== idx && q[s.idx]) { idx = s.idx; onTrack(q[idx]); }
-  if (s.src !== srcTag) { srcTag = s.src || ''; }
+  if (s.src !== srcTag) { srcTag = s.src || ''; if (srcTag === 'Audius' || srcTag === '30s') toast('YouTube failed, playing from ' + srcTag + '. See More > Log.', 5000); }
+  if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); }
+  if (!s.err) lastErr = '';
   const sym = playing ? '⏸' : '▶'; $('#mpp').textContent = sym; $('#pp').textContent = sym;
   const d = durMs || 1; $('#mprog i').style.width = (posMs / d * 100) + '%';
   if (!seeking) { $('#seek').value = posMs / d * 1000; $('#cur').textContent = fmt(posMs / 1000); $('#dur').textContent = fmt(d / 1000); }
-  $('#fart').textContent = (q[idx] ? q[idx].artist : '') + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
+  $('#fart').textContent = s.err ? 'Error: ' + s.err : (q[idx] ? q[idx].artist : '') + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
+  $('#fart').style.color = s.err ? '#ff6b6b' : '';
   $('#bslt').textContent = s.sleep ? Math.ceil(s.sleep / 60) + 'm' : 'Sleep';
   if (playing && q[idx]) { stats.ms += 400; const st = stats.by[q[idx].id]; if (st) st.ms += 400; if (Date.now() - lastSave > 10000) { lastSave = Date.now(); store.set('stats', stats); } }
   syncLyr();
@@ -258,7 +270,7 @@ else { A.ontimeupdate = () => applyState({ playing: !A.paused, pos: A.currentTim
 let seeking = false;
 $('#seek').oninput = () => { seeking = true; $('#cur').textContent = fmt($('#seek').value / 1000 * durMs / 1000); };
 $('#seek').onchange = () => { const ms = $('#seek').value / 1000 * durMs; if (NAT) NAT.seek(ms | 0); else A.currentTime = ms / 1000; seeking = false; };
-const tgl = () => NAT ? NAT.toggle() : (A.paused ? A.play() : A.pause());
+const tgl = () => NAT ? (lastErr ? NAT.retry() : NAT.toggle()) : (A.paused ? A.play() : A.pause());
 $('#pp').onclick = tgl; $('#mpp').onclick = e => { e.stopPropagation(); tgl(); };
 $('#next').onclick = () => NAT && NAT.next(); $('#mnext').onclick = e => { e.stopPropagation(); NAT && NAT.next(); }; $('#prev').onclick = () => NAT && NAT.prev();
 $('#shuf').onclick = () => { shuffle = !shuffle; $('#shuf').style.color = shuffle ? 'var(--ac)' : ''; NAT && NAT.setShuffle(shuffle); };
@@ -329,6 +341,8 @@ view.addEventListener('click', async e => {
   else if (a === 'mood') { sq = d.t; pages.search(); }
   else if (a === 'libtab') { store.set('libtab', d.t); pages.lib(); }
   else if (a === 'go') go(pages[d.p]);
+  else if (a === 'logref') pages.log();
+  else if (a === 'logclr') { NAT && NAT.clearLog(); jl.length = 0; pages.log(); }
   else if (a === 'acc') { S.accent = d.c; saveS(); document.documentElement.style.setProperty('--ac', S.accent); pages.settings(); }
   else if (a === 'trend') { const t = await safe(srcAudius.trending()); go(() => { view.innerHTML = topb('Trending on Audius') + songList(t); }); }
   else if (a === 'gacha') { const seeds = SHELVES.flatMap(s => s.q); const s = seeds[Math.random() * seeds.length | 0]; toast('Rolling… ' + s); const r = await safe(YTM.search(s, 'songs')); const songs = r.filter(x => x.kind === 'song').map(YTM.toTrack); if (songs.length) play([songs[Math.random() * songs.length | 0]], 0); }
