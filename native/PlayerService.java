@@ -154,9 +154,10 @@ public class PlayerService extends Service {
         });
         mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
             public boolean onError(MediaPlayer m, int what, int extra) {
-                prepared = false; buffering = false; cBuffering = false;
-                if (q.length() > 1) { h.postDelayed(new Runnable() { public void run() { doNext(true); } }, 600); }
-                else { cPlaying = false; updateAll(); }
+                prepared = false; buffering = false; cBuffering = false; cPlaying = false;
+                cErr = "Player error " + what + "/" + extra + " from " + cSrc + ". Tap play to retry.";
+                Log.add(cErr);
+                updateAll();
                 return true;
             }
         });
@@ -207,12 +208,13 @@ public class PlayerService extends Service {
     int loadToken = 0;
     String curSrc = "";
     volatile String cSrc = "";
+    volatile String cErr = "";
 
     void loadCurrent() {
         final JSONObject t = cur();
         if (t == null) return;
         cIdx = idx;
-        prepared = false; buffering = true; cBuffering = true; cPos = 0; cDur = 0; cSrc = "";
+        prepared = false; buffering = true; cBuffering = true; cPos = 0; cDur = 0; cSrc = ""; cErr = "";
         final int tok = ++loadToken;
         loadArt(t.optString("art"));
         updateAll();
@@ -228,11 +230,22 @@ public class PlayerService extends Service {
                 if (tok != loadToken) return;
                 if (r.url.length() == 0) {
                     buffering = false; cBuffering = false; cPlaying = false;
-                    if (q.length() > 1) doNext(true); else updateAll();
+                    cErr = r.err.length() > 0 ? r.err : "Could not resolve this song.";
+                    Log.add("FAILED: " + t.optString("title"));
+                    updateAll();
                     return;
                 }
                 cSrc = r.src;
                 startSource(r.url, r.ua, tok);
+                h.postDelayed(new Runnable() { public void run() {
+                    if (tok == loadToken && !prepared && buffering) {
+                        buffering = false; cBuffering = false; cPlaying = false;
+                        cErr = "Timed out opening the stream from " + cSrc + ". Tap play to retry.";
+                        Log.add(cErr);
+                        try { mp.reset(); } catch (Exception e) { }
+                        updateAll();
+                    }
+                } }, 25000);
             } });
         } }).start();
     }
@@ -522,6 +535,7 @@ public class PlayerService extends Service {
     static void setShuffle(final boolean b) { post(new Runnable() { public void run() { inst.shuffle = b; } }); }
     static void setRepeat(final int m) { post(new Runnable() { public void run() { inst.repeat = m; } }); }
     static void setFxVal(final String k, final float v) { post(new Runnable() { public void run() { inst.setFx(k, v); } }); }
+    static void retry() { post(new Runnable() { public void run() { inst.wantPlay = true; inst.loadCurrent(); } }); }
     static void sleep(final int minutes) { post(new Runnable() { public void run() { inst.sleepAt = minutes > 0 ? System.currentTimeMillis() + minutes * 60000L : 0; } }); }
 
     static String state() {
@@ -529,7 +543,7 @@ public class PlayerService extends Service {
         if (s == null) return "{\"playing\":false,\"pos\":0,\"dur\":0,\"idx\":-1}";
         long left = s.sleepAt > 0 ? Math.max(0, (s.sleepAt - System.currentTimeMillis()) / 1000) : 0;
         return "{\"playing\":" + s.cPlaying + ",\"pos\":" + s.cPos + ",\"dur\":" + s.cDur + ",\"idx\":" + s.cIdx
-                + ",\"buf\":" + s.cBuffering + ",\"sleep\":" + left + ",\"src\":\"" + s.cSrc + "\"}";
+                + ",\"buf\":" + s.cBuffering + ",\"sleep\":" + left + ",\"src\":\"" + s.cSrc + "\",\"err\":" + org.json.JSONObject.quote(s.cErr) + "}";
     }
 
     static String fxInfo() { return inst == null ? "{}" : inst.fxInfoJson(); }
