@@ -77,7 +77,7 @@ public class Resolver {
                 String cn = cl[0].contains("ANDROID_VR") ? "ANDROID_VR" : cl[0].contains("\"IOS\"") ? "IOS" : "TV_EMBED";
                 if (u.length() > 0) {
                     String bad = validate(u, cl[1]);
-                    if (bad.length() == 0) { r.url = u; r.ua = cl[1]; r.src = "YT"; Log.add("YT " + cn + " ok"); return r; }
+                    if (bad.length() == 0) { r.url = Proxy.urlFor(u, cl[1]); r.ua = ""; r.src = "YT"; Log.add("YT " + cn + " ok, via local proxy"); return r; }
                     Log.add("YT " + cn + " url rejected: " + bad);
                 } else {
                     JSONObject ps = d.optJSONObject("playabilityStatus");
@@ -124,7 +124,7 @@ public class Resolver {
                 order.add(first); for (String x : uas) if (!x.equals(first)) order.add(x);
                 for (String ua : order) {
                     last = validate(u, ua);
-                    if (last.length() == 0) { r.url = u; r.ua = ua; r.src = "YT"; Log.add("NewPipe stream ok"); return r; }
+                    if (last.length() == 0) { r.url = Proxy.urlFor(u, ua); r.ua = ""; r.src = "YT"; Log.add("NewPipe stream ok, via local proxy"); return r; }
                 }
             }
             Log.add("NewPipe streams rejected: " + last);
