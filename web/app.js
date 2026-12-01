@@ -1,5 +1,26 @@
 'use strict';
 const $ = s => document.querySelector(s), NAT = window.Native, A = $('#a');
+
+const IC = {
+  play: 'M8 5v14l11-7z', pause: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z',
+  next: 'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z', prev: 'M6 6h2v12H6zm3.5 6l8.5 6V6z',
+  shuffle: 'M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z',
+  repeat: 'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z',
+  repeat1: 'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z',
+  heart: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+  heart0: 'M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z',
+  lyrics: 'M3 5h18v2H3zm0 4h12v2H3zm0 4h18v2H3zm0 4h12v2H3z',
+  queue: 'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z',
+  download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z', check: 'M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z',
+  moon: 'M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z',
+  tune: 'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z',
+  down: 'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z', more: 'M12 8a2 2 0 100-4 2 2 0 000 4zm0 2a2 2 0 100 4 2 2 0 000-4zm0 6a2 2 0 100 4 2 2 0 000-4z',
+  home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z', search: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  lib: 'M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5c0 1.38-1.12 2.5-2.5 2.5S10 13.88 10 12.5s1.12-2.5 2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z',
+  gear: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  back: 'M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z', dice: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM16.5 18c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z'
+};
+const ic = n => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[n] + '"/></svg>';
 const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
 let favs = store.get('favs', []), hist = store.get('hist', []), lists = store.get('lists', []), stats = store.get('stats', { ms: 0, by: {} });
 let S = Object.assign({ audius: true, deezer: true, ytm: true, saavn: '', saver: false, accent: '#6ea8ff' }, store.get('settings', {}));
@@ -42,21 +63,56 @@ const srcApi = {
   }
 };
 const safe = async p => { try { return await p; } catch (e) { jlog('Request failed: ' + (e && e.message || e)); return []; } };
+// words without accents (Beyonce = Beyoncé), like Mochy's search scorer
+const swords = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function matchScore(x, words, typed) {
+  const title = swords(x.title), cred = swords((x.artist || '') + ' ' + (x.sub || ''));
+  const known = new Set(title.concat(cred)); const found = words.filter(w => known.has(w)).length;
+  if (!found) return 0;
+  let sc = Math.round(found * 100 / words.length);
+  if (title.join(' ') === typed) sc += 100; else if (found === words.length) sc += 40;
+  if (/video|live|lyric/i.test(x.type || '')) sc -= 5;
+  return Math.max(sc, 1);
+}
+function pickTop(items, q) {
+  if (!items.length) return null;
+  const words = swords(q); if (!words.length) return items[0]; const typed = words.join(' ');
+  const art = items.find(x => x.kind === 'artist' && swords(x.title).join(' ') === typed); if (art) return art;
+  let best = null, bs = 0; for (const x of items) { const sc = matchScore(x, words, typed); if (sc > bs) { best = x; bs = sc; } }
+  return best || items[0];
+}
+const dedupe = arr => { const s = new Set(); return arr.filter(x => { const k = x.id; if (s.has(k)) return false; s.add(k); return true; }); };
 async function searchAll(q) {
+  const yt = S.ytm;
   const jobs = {
-    songs: S.ytm ? safe(YTM.search(q, 'songs')) : [], albums: S.ytm ? safe(YTM.search(q, 'albums')) : [], artists: S.ytm ? safe(YTM.search(q, 'artists')) : [], playlists: S.ytm ? safe(YTM.search(q, 'playlists')) : [],
+    sum: yt ? safe2(YTM.searchAllShelves(q), { top: null, shelves: [] }) : { top: null, shelves: [] },
+    songs: yt ? safe(YTM.search(q, 'songs')) : [], videos: yt ? safe(YTM.search(q, 'videos')) : [],
+    albums: yt ? safe(YTM.search(q, 'albums')) : [], artists: yt ? safe(YTM.search(q, 'artists')) : [], playlists: yt ? safe(YTM.search(q, 'playlists')) : [],
     au: S.audius ? safe(srcAudius.search(q)) : [], dz: S.deezer ? safe(srcDeezer.search(q)) : [], api: S.saavn ? safe(srcApi.search(q)) : []
   };
   const r = {}; for (const k in jobs) r[k] = await jobs[k];
-  const songs = r.songs.filter(x => x.kind === 'song').map(YTM.toTrack);
-  const seen = new Set(songs.map(t => norm(t.title) + '|' + norm(t.artist)));
+  const fromSum = [].concat(...r.sum.shelves.map(x => x.items));
+  const songItems = dedupe(r.songs.filter(x => x.kind === 'song').concat(fromSum.filter(x => x.kind === 'song')));
+  const videoItems = dedupe(r.videos.filter(x => x.kind === 'song'));
+  const albums = dedupe(r.albums.filter(x => x.kind === 'album').concat(fromSum.filter(x => x.kind === 'album')));
+  const artists = dedupe(r.artists.filter(x => x.kind === 'artist').concat(fromSum.filter(x => x.kind === 'artist')));
+  const playlists = dedupe(r.playlists.filter(x => x.kind === 'playlist').concat(fromSum.filter(x => x.kind === 'playlist')));
+  const pool = [].concat(r.sum.top ? [r.sum.top] : [], artists.slice(0, 3), songItems.slice(0, 10), albums.slice(0, 3));
+  const top = pickTop(pool, q);
+  const songs = songItems.map(YTM.toTrack), videos = videoItems.map(YTM.toTrack);
   const more = [];
-  for (const t of [].concat(r.api, r.au, r.dz)) { const k = norm(t.title) + '|' + norm(t.artist); if (!seen.has(k)) { seen.add(k); more.push(t); } }
-  return { songs, albums: r.albums.filter(x => x.kind === 'album'), artists: r.artists.filter(x => x.kind === 'artist'), playlists: r.playlists.filter(x => x.kind === 'playlist'), more };
+  if (songs.length < 6) {
+    const seen = new Set(songs.map(t => norm(t.title) + '|' + norm(t.artist)));
+    for (const t of [].concat(r.api, r.au, r.dz)) { const k = norm(t.title) + '|' + norm(t.artist); if (!seen.has(k)) { seen.add(k); more.push(t); } }
+  }
+  return { top, songs, videos, albums, artists, playlists, more };
 }
+async function safe2(p, d) { try { return await p; } catch (e) { return d; } }
+const RECENTQ = () => { try { return JSON.parse(localStorage.getItem('recentq') || '[]'); } catch (e) { return []; } };
+const addRecentQ = q => { const l = RECENTQ().filter(x => x !== q); l.unshift(q); localStorage.setItem('recentq', JSON.stringify(l.slice(0, 12))); };
 // ---------- rendering ----------
 const dlBadge = t => dls[t.id] ? '<span class="badge">offline</span>' : (t.full === false ? '<span class="badge">30s</span>' : '');
-function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" src="${esc(img(t.art))}"><div class="t"><b>${esc(t.title)}${dlBadge(t)}</b><span>${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${isFav(t) ? '♥' : '♡'}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">⋮</button></div>`; }
+function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" src="${esc(img(t.art))}"><div class="t"><b>${esc(t.title)}${dlBadge(t)}</b><span>${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${ic(isFav(t) ? 'heart' : 'heart0')}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">${ic('more')}</button></div>`; }
 const songList = (tracks) => { const k = keep(tracks); return tracks.length ? tracks.map((t, i) => songRow(t, k, i)).join('') : '<div class="msg">Nothing here yet</div>'; };
 function card(x) { const rd = x.kind === 'artist' ? 'rd' : ''; return `<div class="card ${rd}" data-a="open" data-kind="${x.kind}" data-id="${esc(x.id)}" data-art="${esc(x.art)}" data-t="${esc(x.title)}"><img loading="lazy" src="${esc(img(x.art))}"><b>${esc(x.title)}</b><span>${esc(x.sub || '')}</span></div>`; }
 const carousel = (title, items) => items.length ? `<h2>${esc(title)}</h2><div class="car">${items.map(card).join('')}</div>` : '';
@@ -65,7 +121,7 @@ let stack = [], tab = 'home';
 const view = $('#view');
 function go(fn, title) { stack.push({ fn, title, y: view.scrollTop }); fn(); view.scrollTop = 0; }
 function back() { if (stack.length > 1) { stack.pop(); const s = stack[stack.length - 1]; s.fn(); view.scrollTop = s.y || 0; return true; } return false; }
-const topb = (title) => `<div class="top"><span class="back" data-a="back">‹</span><h1>${esc(title)}</h1></div>`;
+const topb = (title) => `<div class="top"><span class="back" data-a="back">${ic('back')}</span><h1>${esc(title)}</h1></div>`;
 function setTab(t) { tab = t; document.querySelectorAll('#nav div').forEach(d => d.classList.toggle('on', d.dataset.v === t)); stack = []; go(pages[t]); }
 document.querySelectorAll('#nav div').forEach(d => d.onclick = () => { if (d.dataset.v === tab && stack.length > 1) { stack = []; go(pages[tab]); } else if (d.dataset.v === tab) view.scrollTo(0, 0); else setTab(d.dataset.v); });
 // ---------- shelves ----------
@@ -86,10 +142,12 @@ const SHELVES = [
 const shelfCache = {};
 async function loadShelf(sh) {
   if (shelfCache[sh.t]) return shelfCache[sh.t];
+  try { const c = JSON.parse(localStorage.getItem('shelf:' + sh.t) || 'null'); if (c && Date.now() - c.at < 12 * 3600e3 && c.items.length) return shelfCache[sh.t] = c.items; } catch (e) { }
   const rs = await Promise.all(sh.q.map(x => safe(YTM.search(x, 'albums'))));
   const seen = new Set(), out = [];
   for (let i = 0; i < 3; i++) for (const r of rs) { const a = r.filter(z => z.kind === 'album')[i]; if (a && !seen.has(a.id)) { seen.add(a.id); out.push(a); } }
-  return shelfCache[sh.t] = out.slice(0, 18);
+  const fin = out.slice(0, 18); if (fin.length) { try { localStorage.setItem('shelf:' + sh.t, JSON.stringify({ at: Date.now(), items: fin })); } catch (e) { } }
+  return shelfCache[sh.t] = fin;
 }
 // ---------- pages ----------
 const pages = {};
@@ -111,22 +169,35 @@ pages.home = async function () {
   }
 };
 const MOODS = ['Egyptian rap', 'Egyptian hip hop', 'Mahraganat', 'Arabic pop', 'Khaleeji', 'Arabic classics', 'Spanish pop', 'Reggaeton', 'English hits', 'US hip hop', 'Rock', 'Chill', 'Workout', 'Focus', 'Sleep', 'Party', '60s hits', '70s hits', '80s hits', '90s hits', '2000s hits', '2010s hits', '2020s hits', 'Hindi', 'K-pop', 'Japanese', 'French', 'Turkish', 'Italian', 'German', 'Portuguese', 'Persian', 'Russian', 'Quran recitation'];
-let sq = '', stype = 'all';
+let sq = '', stype = 'all', sugTimer = 0;
+const STYPES = [['all', 'All'], ['songs', 'Songs'], ['videos', 'Videos'], ['albums', 'Albums'], ['artists', 'Artists'], ['playlists', 'Playlists']];
 pages.search = function () {
-  view.innerHTML = `<h1>Search</h1><input class="q" id="q" placeholder="Songs, albums, artists" value="${esc(sq)}" enterkeyhint="search" autocomplete="off"><div class="chips" id="types">${['all', 'songs', 'albums', 'artists', 'playlists'].map(t => `<div class="chip ${t === stype ? 'on' : ''}" data-a="type" data-t="${t}">${t}</div>`).join('')}</div><div id="res">${sq ? '' : '<h3>Moods, genres, languages</h3><div class="grid">' + MOODS.map(m => `<div class="chip" data-a="mood" data-t="${esc(m)}">${esc(m)}</div>`).join('') + '</div>'}</div>`;
-  $('#q').onkeydown = e => { if (e.key === 'Enter') { sq = e.target.value.trim(); e.target.blur(); runSearch(); } };
-  if (sq) runSearch();
+  view.innerHTML = `<h1>Search</h1><input class="q" id="q" placeholder="Search songs, albums, artists" value="${esc(sq)}" enterkeyhint="search" autocomplete="off"><div id="sug"></div><div class="chips" id="types">${STYPES.map(([t, n]) => `<div class="chip ${t === stype ? 'on' : ''}" data-a="type" data-t="${t}">${n}</div>`).join('')}</div><div id="res"></div>`;
+  const inp = $('#q');
+  inp.onkeydown = e => { if (e.key === 'Enter') { sq = inp.value.trim(); inp.blur(); $('#sug').innerHTML = ''; if (sq) { addRecentQ(sq); runSearch(); } } };
+  inp.oninput = () => { clearTimeout(sugTimer); const v = inp.value.trim(); if (!v) { $('#sug').innerHTML = ''; if (!sq) idleSearch(); return; } sugTimer = setTimeout(async () => { const l = S.ytm ? await safe2(YTM.suggest(v), []) : []; if (inp.value.trim() !== v) return; $('#sug').innerHTML = l.length ? '<div class="sug">' + l.slice(0, 7).map(x => `<div data-a="sug" data-t="${esc(x)}">${ic('search')} ${esc(x)}</div>`).join('') + '</div>' : ''; }, 300); };
+  if (sq) runSearch(); else idleSearch();
 };
-let sSeq = 0;
+function idleSearch() {
+  const rec = RECENTQ();
+  $('#res').innerHTML = (rec.length ? '<h3>Recent searches</h3><div class="grid">' + rec.map(m => `<div class="chip" data-a="mood" data-t="${esc(m)}">${esc(m)}</div>`).join('') + '</div><div class="chip" data-a="clearq" style="margin:8px 16px">Clear history</div>' : '') + '<h3>Moods, genres, languages</h3><div class="grid">' + MOODS.map(m => `<div class="chip" data-a="mood" data-t="${esc(m)}">${esc(m)}</div>`).join('') + '</div>';
+}
+let sSeq = 0, sCache = {};
 async function runSearch() {
   if (!sq) return; const my = ++sSeq; const res = $('#res'); res.innerHTML = '<div class="msg">Searching…</div>';
-  const r = await searchAll(sq); if (my !== sSeq || !$('#res')) return;
+  const r = sCache[sq] || (sCache[sq] = await searchAll(sq)); if (my !== sSeq || !$('#res')) return;
   let h = '';
-  if (stype === 'all' || stype === 'artists') h += carousel('Artists', r.artists);
-  if (stype === 'all' || stype === 'albums') h += carousel('Albums', r.albums);
-  if (stype === 'all' || stype === 'songs') h += '<h2>Songs</h2>' + songList(stype === 'songs' ? r.songs.concat(r.more) : r.songs.slice(0, 12));
-  if (stype === 'all' && r.more.length) h += '<h2>More sources</h2>' + songList(r.more);
-  if (stype === 'all' || stype === 'playlists') h += carousel('Playlists', r.playlists);
+  if (stype === 'all' && r.top) { const t = r.top; h += `<h2>Top result</h2><div class="hero"><img src="${esc(img(t.art))}" style="${t.kind === 'artist' ? 'border-radius:50%' : ''}"><div><b>${esc(t.title)}</b><div style="color:var(--mu);font-size:13px">${esc([t.type, t.sub].filter(Boolean).join(' · '))}</div>` + (t.kind === 'song' ? `<button data-a="play" data-k="${keep([YTM.toTrack(t)])}" data-i="0">Play</button>` : `<button data-a="open" data-kind="${t.kind}" data-id="${esc(t.id)}" data-art="${esc(t.art)}" data-t="${esc(t.title)}">Open</button>`) + '</div></div>'; }
+  if (stype === 'all') {
+    h += '<h2>Songs</h2>' + songList(r.songs.slice(0, 10));
+    h += carousel('Artists', r.artists.slice(0, 10)) + carousel('Albums', r.albums.slice(0, 10)) + carousel('Playlists', r.playlists.slice(0, 10));
+    if (r.videos.length) h += '<h2>Videos</h2>' + songList(r.videos.slice(0, 6));
+    if (r.more.length) h += '<h2>More sources</h2>' + songList(r.more);
+  } else if (stype === 'songs') h += songList(r.songs.concat(r.more));
+  else if (stype === 'videos') h += songList(r.videos);
+  else if (stype === 'albums') h += carousel('Albums', r.albums);
+  else if (stype === 'artists') h += carousel('Artists', r.artists);
+  else if (stype === 'playlists') h += carousel('Playlists', r.playlists);
   if (!r.songs.length && !r.more.length && !r.albums.length && !r.artists.length) h = '<div class="msg">No results. Check the connection or Settings > Sources.</div>';
   res.innerHTML = h;
 }
@@ -144,7 +215,7 @@ pages.more = function () {
   view.innerHTML = `<h1>More</h1><div class="row" data-a="go" data-p="studio"><div class="t"><b>Studio</b><span>Equalizer, bass, 3D widen, reverb, pan, fade, speed</span></div></div>
   <div class="row" data-a="go" data-p="stats"><div class="t"><b>Stats</b><span>Listening time, top songs and artists</span></div></div>
   <div class="row" data-a="go" data-p="log"><div class="t"><b>Log</b><span>Why a song did not play, step by step</span></div></div>
-  <div class="row" data-a="go" data-p="settings"><div class="t"><b>Settings</b><span>Sources, downloads limit, look</span></div></div>`;
+  <div class="row" data-a="go" data-p="settings"><div class="t"><b>Settings</b><span>Audio Lab, playback, storage, sources, look</span></div></div>`;
 };
 pages.log = function () {
   const nat = NAT ? NAT.log() : '(not inside the Android app)';
@@ -159,22 +230,64 @@ pages.stats = function () {
   view.innerHTML = topb('Stats') + `<div class="stat"><div><b>${(stats.ms / 3600000).toFixed(1)}h</b><span>listened</span></div><div><b>${by.length}</b><span>songs</span></div><div><b>${hist.length}</b><span>plays</span></div></div>` +
     '<h2>Top songs</h2>' + songList(topS) + '<h2>Top artists</h2>' + (topA.length ? topA.map(([n, ms]) => `<div class="row"><div class="t"><b>${esc(n)}</b><span>${(ms / 60000).toFixed(0)} min</span></div></div>`).join('') : '<div class="msg">Play some songs first</div>');
 };
+const row = (t, sub, p, icn) => `<div class="row" data-a="go" data-p="${p}"><div class="t"><b>${esc(t)}</b><span>${esc(sub)}</span></div>${ic('back').replace('<svg', '<svg style="transform:rotate(180deg);opacity:.5;width:22px;height:22px"')}</div>`;
+const sw = (id, label, sub, on) => `<label class="row sw"><div class="t"><b>${esc(label)}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}</div><input type="checkbox" id="${id}" ${on ? 'checked' : ''}></label>`;
+function pushProviders() { if (NAT && NAT.setProviders) NAT.setProviders((S.order || ['yt', 'audius', 'deezer']).join(','), !!S.offline); }
 pages.settings = function () {
-  const lim = NAT ? JSON.parse(NAT.dlLimits()) : { songs: 200, mb: 2048 };
-  const used = NAT ? (NAT.dlBytes() / 1048576) : 0;
+  view.innerHTML = topb('Settings') +
+    row('Audio Lab', 'Equalizer, bass, 3D widen, reverb, pan, fade, speed', 'studio') +
+    row('Playback', 'Source order, offline mode, error handling', 'set_play') +
+    row('Now Playing', 'Lyrics, queue and player options', 'set_now') +
+    row('Storage', 'Downloads, limits, manage and clear', 'set_store') +
+    row('Sources', 'YouTube Music, Audius, Deezer, custom API', 'set_src') +
+    row('Customisation', 'Accent, pure black, cover rounding, animations', 'set_look') +
+    row('Playback diagnostics', 'Log: why a song did not play, step by step', 'log') +
+    row('Stats', 'Listening time, top songs and artists', 'stats');
+};
+pages.set_play = function () {
+  const ord = S.order || ['yt', 'audius', 'deezer']; const nm = { yt: 'YouTube Music', audius: 'Audius', deezer: 'Deezer (30s)' };
+  view.innerHTML = topb('Playback') + '<h3>Provider order</h3>' + ord.map((k, i) => `<div class="row"><div class="t"><b>${i + 1}. ${nm[k]}</b></div><button class="ib" data-a="ordup" data-i="${i}" ${i ? '' : 'disabled'} style="transform:rotate(90deg)">${ic('back')}</button></div>`).join('') +
+    '<small style="display:block;padding:0 16px 8px;color:var(--mu)">Tap the arrow to move a source up. The player tries them in this order.</small>' +
+    sw('p_off', 'Offline mode', 'Only play downloaded songs, no network', S.offline) +
+    sw('p_noskip', 'Do not skip on failure', 'Always on: a failed song stops with the error and a retry, it never skips silently', true) +
+    sw('p_diag', 'Show where songs play from', 'Small source badge on the player', S.badge);
+  $('#p_noskip').disabled = true;
+  $('#p_off').onchange = e => { S.offline = e.target.checked; saveS(); pushProviders(); };
+  $('#p_diag').onchange = e => { S.badge = e.target.checked; saveS(); };
+};
+pages.set_now = function () {
+  view.innerHTML = topb('Now Playing') + sw('n_ly', 'Open lyrics first', 'Show lyrics when the player opens', S.lyrFirst) + sw('n_keep', 'Keep screen awake in player', '', S.awake);
+  $('#n_ly').onchange = e => { S.lyrFirst = e.target.checked; saveS(); };
+  $('#n_keep').onchange = e => { S.awake = e.target.checked; saveS(); };
+};
+pages.set_src = function () {
+  view.innerHTML = topb('Sources') + sw('sy', 'YouTube Music catalog', 'All languages, albums, artists', S.ytm) + sw('sa', 'Audius', 'Full songs, independent artists', S.audius) + sw('sd', 'Deezer', '30s previews, last resort', S.deezer) +
+    '<div class="set"><b>Custom source</b><input type="text" id="sv" placeholder="https://your-api-host" value="' + esc(S.saavn) + '"><small>Optional base URL of a JioSaavn-style API (needs /api/search/songs). Leave empty to turn off.</small></div>';
+  const sv = () => { S.ytm = $('#sy').checked; S.audius = $('#sa').checked; S.deezer = $('#sd').checked; S.saavn = $('#sv').value.trim(); saveS(); };
+  ['#sy', '#sa', '#sd', '#sv'].forEach(x => $(x).onchange = sv);
+};
+pages.set_look = function () {
   const accents = ['#6ea8ff', '#b388ff', '#4dd0a1', '#ff7aa2', '#ffb454'];
-  view.innerHTML = topb('Settings') + `<div class="set"><b>Sources</b>
-  <label class="row"><input type="checkbox" id="sy" ${S.ytm ? 'checked' : ''}> YouTube Music catalog (all languages, albums, artists)</label>
-  <label class="row"><input type="checkbox" id="sa" ${S.audius ? 'checked' : ''}> Audius (full songs, independent artists)</label>
-  <label class="row"><input type="checkbox" id="sd" ${S.deezer ? 'checked' : ''}> Deezer (30s previews, last-resort fallback)</label>
-  <b>Custom source</b><input type="text" id="sv" placeholder="https://your-api-host" value="${esc(S.saavn)}"><small>Optional base URL of a JioSaavn-style API (needs /api/search/songs). Leave empty to turn off.</small></div>
-  <div class="set"><b>Downloads limit</b><small>Used: ${used.toFixed(0)} MB, ${Object.keys(dls).length} songs. Downloads stop when either limit is reached.</small>
-  <input type="number" id="lsg" value="${lim.songs}"><small>Max songs</small><input type="number" id="lmb" value="${lim.mb}"><small>Max storage (MB)</small></div>
-  <div class="set"><label class="row"><input type="checkbox" id="ssv" ${S.saver ? 'checked' : ''}> Data saver (smaller covers)</label><b>Accent</b><div class="chips" style="padding:8px 0">${accents.map(c => `<div class="chip" data-a="acc" data-c="${c}" style="background:${c};color:#000">${c === S.accent ? '✓' : '•'}</div>`).join('')}</div></div>`;
-  const sv = () => { S.ytm = $('#sy').checked; S.audius = $('#sa').checked; S.deezer = $('#sd').checked; S.saavn = $('#sv').value.trim(); S.saver = $('#ssv').checked; saveS(); };
-  ['#sy', '#sa', '#sd', '#sv', '#ssv'].forEach(s => $(s).onchange = sv);
+  view.innerHTML = topb('Customisation') + '<h3>Accent</h3><div class="chips" style="padding:8px 16px">' + accents.map(c => `<div class="chip" data-a="acc" data-c="${c}" style="background:${c};color:#000">${c === S.accent ? '✓' : '•'}</div>`).join('') + '</div>' +
+    sw('l_pure', 'Pure black', 'True black background, saves battery on OLED', S.pure) + sw('l_sv', 'Data saver', 'Smaller covers', S.saver) + sw('l_an', 'Reduce animations', '', S.noanim) +
+    `<div class="set"><b>Cover rounding: <span id="crv">${S.cr == null ? 12 : S.cr}</span>px</b><input type="range" id="l_cr" min="0" max="32" value="${S.cr == null ? 12 : S.cr}"></div>`;
+  $('#l_pure').onchange = e => { S.pure = e.target.checked; saveS(); applyLook(); };
+  $('#l_sv').onchange = e => { S.saver = e.target.checked; saveS(); };
+  $('#l_an').onchange = e => { S.noanim = e.target.checked; saveS(); applyLook(); };
+  $('#l_cr').oninput = e => { S.cr = +e.target.value; $('#crv').textContent = S.cr; saveS(); applyLook(); };
+};
+function applyLook() { document.body.classList.toggle('pure', !!S.pure); document.body.classList.toggle('noanim', !!S.noanim); document.documentElement.style.setProperty('--cr', (S.cr == null ? 12 : S.cr) + 'px'); }
+pages.set_store = function () {
+  const lim = NAT ? JSON.parse(NAT.dlLimits()) : { songs: 200, mb: 2048 };
+  refreshDls(); const list = Object.values(dls); const used = NAT ? (NAT.dlBytes() / 1048576) : 0;
+  const pct = Math.min(100, Math.round(used * 100 / Math.max(1, lim.mb)));
+  view.innerHTML = topb('Storage') + `<div class="set"><b>Downloads: ${used.toFixed(0)} MB of ${lim.mb} MB</b><div style="height:10px;background:#ffffff14;border-radius:6px;margin:8px 0"><div style="height:10px;width:${pct}%;background:var(--ac);border-radius:6px"></div></div><small>${list.length} of ${lim.songs} songs. Downloads stop when either limit is reached.</small>
+  <input type="number" id="lsg" value="${lim.songs}"><small>Max songs</small><input type="number" id="lmb" value="${lim.mb}"><small>Max storage (MB)</small></div>` +
+    '<div class="chips"><div class="chip" data-a="dlclear">Remove all downloads</div></div><h3>Manage downloads</h3><input class="q" id="dlq" placeholder="Search downloads"><div id="dll"></div>';
   const sl = () => { if (NAT) NAT.setDlLimits(Math.max(1, +$('#lsg').value | 0), Math.max(50, +$('#lmb').value | 0)); };
   $('#lsg').onchange = sl; $('#lmb').onchange = sl;
+  const draw = () => { const n = $('#dlq').value.toLowerCase(); const l = list.filter(m => !n || (m.title + ' ' + m.artist).toLowerCase().includes(n)); const k = keep(l); $('#dll').innerHTML = l.length ? l.map((t, i) => songRow(t, k, i).replace(/<button class="ib" data-a="menu"[^>]*>.*?<\/button>/, `<button class="ib" data-a="dlrm" data-id="${esc(t.id)}">${ic('more')}</button>`)).join('') : '<div class="msg">No downloads</div>'; };
+  $('#dlq').oninput = draw; draw();
 };
 pages.studio = function () {
   if (!NAT) { view.innerHTML = topb('Studio') + '<div class="msg">Studio works inside the Android app.</div>'; return; }
@@ -243,20 +356,20 @@ function onTrack(t) {
   curId = t.id; lyrics = []; lyrIdx = -1; lyrOff = 0; srcTag = '';
   $('#mini').style.display = 'flex';
   $('#mimg').src = img(t.art); $('#mtt').textContent = t.title; $('#mta').textContent = t.artist;
-  $('#art').src = t.art || ''; $('#ftitle span').textContent = t.title; $('#fart').textContent = t.artist; $('#flike').textContent = isFav(t) ? '♥' : '♡'; $('#flike').classList.toggle('on', isFav(t));
+  $('#art').src = t.art || ''; $('#ftitle span').textContent = t.title; $('#fart').textContent = t.artist; $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t));
   hist.push({ id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full, ts: Date.now() }); if (hist.length > 500) hist.shift(); store.set('hist', hist);
   const st = stats.by[t.id] || (stats.by[t.id] = { n: 0, ms: 0, t: { id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full } }); st.n++;
   store.set('stats', stats); fetchLyrics(t); updDl();
   document.querySelectorAll('.row.cur').forEach(e => e.classList.remove('cur'));
 }
-let lastSave = 0, lastErr = '';
+let lastSave = 0, lastErr = '', lastSym = '';
 function applyState(s) {
   playing = s.playing; posMs = s.pos; durMs = s.dur || (q[idx] ? q[idx].dur * 1000 : 0);
   if (s.idx >= 0 && s.idx !== idx && q[s.idx]) { idx = s.idx; onTrack(q[idx]); }
   if (s.src !== srcTag) { srcTag = s.src || ''; if (srcTag === 'Audius' || srcTag === '30s') toast('YouTube failed, playing from ' + srcTag + '. See More > Log.', 5000); }
   if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); }
   if (!s.err) lastErr = '';
-  const sym = playing ? '⏸' : '▶'; $('#mpp').textContent = sym; $('#pp').textContent = sym;
+  const sym = ic(playing ? 'pause' : 'play'); if (sym !== lastSym) { lastSym = sym; $('#mpp').innerHTML = sym; $('#pp').innerHTML = sym; }
   const d = durMs || 1; $('#mprog i').style.width = (posMs / d * 100) + '%';
   if (!seeking) { $('#seek').value = posMs / d * 1000; $('#cur').textContent = fmt(posMs / 1000); $('#dur').textContent = fmt(d / 1000); }
   $('#fart').textContent = s.err ? 'Error: ' + s.err : (q[idx] ? q[idx].artist : '') + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
@@ -274,10 +387,10 @@ const tgl = () => NAT ? (lastErr ? NAT.retry() : NAT.toggle()) : (A.paused ? A.p
 $('#pp').onclick = tgl; $('#mpp').onclick = e => { e.stopPropagation(); tgl(); };
 $('#next').onclick = () => NAT && NAT.next(); $('#mnext').onclick = e => { e.stopPropagation(); NAT && NAT.next(); }; $('#prev').onclick = () => NAT && NAT.prev();
 $('#shuf').onclick = () => { shuffle = !shuffle; $('#shuf').style.color = shuffle ? 'var(--ac)' : ''; NAT && NAT.setShuffle(shuffle); };
-$('#rep').onclick = () => { repeat = (repeat + 1) % 3; $('#rep').style.color = repeat ? 'var(--ac)' : ''; $('#rep').textContent = repeat === 2 ? '↻1' : '↻'; NAT && NAT.setRepeat(repeat); };
+$('#rep').onclick = () => { repeat = (repeat + 1) % 3; $('#rep').style.color = repeat ? 'var(--ac)' : ''; $('#rep').innerHTML = ic(repeat === 2 ? 'repeat1' : 'repeat'); NAT && NAT.setRepeat(repeat); };
 $('#mini').onclick = () => { $('#full').style.display = 'flex'; };
 $('#close').onclick = () => { $('#full').style.display = 'none'; };
-$('#flike').onclick = () => { const t = q[idx]; if (!t) return; toggleFav(t); $('#flike').textContent = isFav(t) ? '♥' : '♡'; $('#flike').classList.toggle('on', isFav(t)); };
+$('#flike').onclick = () => { const t = q[idx]; if (!t) return; toggleFav(t); $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t)); };
 $('#fmenu').onclick = () => { if (q[idx]) trackMenu(q[idx]); };
 $('#blyr').onclick = () => { showLyr = !showLyr; $('#lyr').style.display = showLyr ? 'block' : 'none'; $('#lt').style.display = showLyr ? 'flex' : 'none'; $('#art').style.display = showLyr ? 'none' : 'block'; $('#blyr').classList.toggle('on', showLyr); };
 $('#bq').onclick = () => sheet('Queue (' + q.length + ')', q.map((t, i) => `<div class="row ${i === idx ? 'cur' : ''}" data-a="qjump" data-i="${i}"><img src="${esc(img(t.art))}" style="width:40px;height:40px"><div class="t"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></div>`).join(''));
@@ -297,7 +410,7 @@ function toggleDl(t) {
 }
 function updDl() {
   const t = q[idx]; if (!t) return; const p = dlProg[t.id];
-  $('#bdlt').textContent = dls[t.id] ? 'Saved' : (p != null ? p + '%' : 'Save'); $('#bdl').classList.toggle('on', !!dls[t.id]);
+  $('#bdlt').textContent = dls[t.id] ? 'Saved' : (p != null ? p + '%' : 'Save'); $('#bdli').innerHTML = ic(dls[t.id] ? 'check' : 'download'); $('#bdl').classList.toggle('on', !!dls[t.id]);
 }
 if (NAT) { refreshDls(); setInterval(() => { try { const p = JSON.parse(NAT.dlProgress()); const was = Object.keys(dlProg).length; dlProg = p; if (was && !Object.keys(p).length) { refreshDls(); if (tab === 'lib') pages.lib(); } updDl(); } catch (e) { } }, 1000); }
 // ---------- lyrics ----------
@@ -334,16 +447,21 @@ view.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a, d = el.dataset;
   if (a === 'back') back();
   else if (a === 'play') { const l = reg[d.k]; play(l, +d.i); }
-  else if (a === 'fav') { e.stopPropagation(); const t = reg[d.k][+d.i]; toggleFav(t); el.textContent = isFav(t) ? '♥' : '♡'; el.classList.toggle('on', isFav(t)); }
+  else if (a === 'fav') { e.stopPropagation(); const t = reg[d.k][+d.i]; toggleFav(t); el.innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); el.classList.toggle('on', isFav(t)); }
   else if (a === 'menu') { e.stopPropagation(); trackMenu(reg[d.k][+d.i]); }
   else if (a === 'open') { if (d.kind === 'album') openAlbum(d.id, d.art, d.t); else if (d.kind === 'artist') openArtist(d.id, d.t); else if (d.kind === 'playlist') openPlaylist(d.id, d.t, d.art); }
   else if (a === 'type') { stype = d.t; document.querySelectorAll('#types .chip').forEach(c => c.classList.toggle('on', c.dataset.t === stype)); runSearch(); }
-  else if (a === 'mood') { sq = d.t; pages.search(); }
+  else if (a === 'mood') { sq = d.t; addRecentQ(sq); pages.search(); }
+  else if (a === 'sug') { sq = d.t; addRecentQ(sq); pages.search(); }
+  else if (a === 'clearq') { localStorage.removeItem('recentq'); idleSearch(); }
   else if (a === 'libtab') { store.set('libtab', d.t); pages.lib(); }
   else if (a === 'go') go(pages[d.p]);
+  else if (a === 'ordup') { const o = S.order || ['yt', 'audius', 'deezer']; const i = +d.i; if (i > 0) { [o[i - 1], o[i]] = [o[i], o[i - 1]]; S.order = o; saveS(); pushProviders(); pages.set_play(); } }
+  else if (a === 'dlclear') { if (NAT && confirm('Remove all downloaded songs?')) { Object.keys(dls).forEach(id => NAT.dlDelete(id)); refreshDls(); pages.set_store(); toast('Removed'); } }
+  else if (a === 'dlrm') { if (NAT) { NAT.dlDelete(d.id); refreshDls(); pages.set_store(); toast('Removed'); } }
   else if (a === 'logref') pages.log();
   else if (a === 'logclr') { NAT && NAT.clearLog(); jl.length = 0; pages.log(); }
-  else if (a === 'acc') { S.accent = d.c; saveS(); document.documentElement.style.setProperty('--ac', S.accent); pages.settings(); }
+  else if (a === 'acc') { S.accent = d.c; saveS(); document.documentElement.style.setProperty('--ac', S.accent); pages.set_look(); }
   else if (a === 'trend') { const t = await safe(srcAudius.trending()); go(() => { view.innerHTML = topb('Trending on Audius') + songList(t); }); }
   else if (a === 'gacha') { const seeds = SHELVES.flatMap(s => s.q); const s = seeds[Math.random() * seeds.length | 0]; toast('Rolling… ' + s); const r = await safe(YTM.search(s, 'songs')); const songs = r.filter(x => x.kind === 'song').map(YTM.toTrack); if (songs.length) play([songs[Math.random() * songs.length | 0]], 0); }
   else if (a === 'newpl') { const n = prompt('Playlist name'); if (n) { lists.push({ name: n, tracks: [] }); store.set('lists', lists); pages.lib(); } }
@@ -364,4 +482,12 @@ $('#sheet').addEventListener('click', e => {
   else if (a === 'plnew') { const n = prompt('Playlist name'); if (n) { lists.push({ name: n, tracks: [reg[d.k][0]] }); store.set('lists', lists); closeSheet(); toast('Created'); } }
 });
 window.hwBack = () => { if ($('#sheet').style.display === 'flex') { closeSheet(); return 1; } if ($('#full').style.display === 'flex') { $('#full').style.display = 'none'; return 1; } return back() ? 1 : 0; };
+applyLook(); pushProviders();
+(function () {
+  const set = (sel, n) => { const e = $(sel); if (e) e.innerHTML = ic(n); };
+  set('#mpp', 'play'); set('#pp', 'play'); set('#mnext', 'next'); set('#next', 'next'); set('#prev', 'prev'); set('#shuf', 'shuffle'); set('#rep', 'repeat'); set('#close', 'down'); set('#fmenu', 'more'); set('#flike', 'heart0');
+  set('#bli', 'lyrics'); set('#bqi', 'queue'); set('#bdli', 'download'); set('#bsli', 'moon'); set('#bsti', 'tune');
+  [['home', 'home'], ['search', 'search'], ['lib', 'lib'], ['more', 'gear']].forEach(([v, n]) => { const e = document.querySelector('#nav [data-v=' + v + '] span'); if (e) e.innerHTML = ic(n); });
+  document.querySelectorAll('.chip[data-a=gacha]').forEach(e => { });
+})();
 setTab('home');
