@@ -38,53 +38,112 @@ public class Resolver {
         return bo.toString("UTF-8");
     }
 
-    static String pickAudio(JSONObject d) {
+    static class Pick { String url = ""; long len = 0; }
+
+    static Pick pickAudio(JSONObject d) {
+        Pick p = new Pick();
         try {
             JSONObject sd = d.optJSONObject("streamingData");
-            if (sd == null) return "";
+            if (sd == null) return p;
             JSONArray f = sd.optJSONArray("adaptiveFormats");
-            if (f == null) return "";
-            String best = ""; int bestBr = -1; String bestAny = ""; int bestAnyBr = -1;
+            if (f == null) return p;
+            int bestBr = -1, anyBr = -1; Pick any = new Pick();
             for (int i = 0; i < f.length(); i++) {
                 JSONObject x = f.getJSONObject(i);
                 String mt = x.optString("mimeType");
                 if (!mt.startsWith("audio") || !x.has("url")) continue;
                 int br = x.optInt("bitrate");
-                if (mt.contains("mp4") && br > bestBr) { bestBr = br; best = x.getString("url"); }
-                if (br > bestAnyBr) { bestAnyBr = br; bestAny = x.getString("url"); }
+                long len = Long.parseLong(x.optString("contentLength", "0"));
+                if (mt.contains("mp4") && br > bestBr) { bestBr = br; p.url = x.getString("url"); p.len = len; }
+                if (br > anyBr) { anyBr = br; any.url = x.getString("url"); any.len = len; }
             }
-            return best.length() > 0 ? best : bestAny;
-        } catch (Exception e) { return ""; }
+            return p.url.length() > 0 ? p : any;
+        } catch (Exception e) { return p; }
+    }
+
+    static String visitor = "";
+    static final String VOS_UA = "com.google.visionos.youtube/1.04(RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; US)";
+    static final String VOS_CLIENT = "\"clientName\":\"VISIONOS\",\"clientVersion\":\"1.04\",\"clientScreen\":\"WATCH\",\"platform\":\"MOBILE\",\"osName\":\"visionOS\",\"osVersion\":\"26.6.0.23O770\",\"deviceMake\":\"Apple\",\"deviceModel\":\"RealityDevice17,1\",\"gl\":\"EG\",\"hl\":\"en\",\"utcOffsetMinutes\":0";
+
+    static String[][] vosHeaders(String v) {
+        return v.length() > 0
+            ? new String[][]{{"Content-Type", "application/json"}, {"X-Goog-Api-Format-Version", "2"}, {"X-YouTube-Client-Name", "101"}, {"X-YouTube-Client-Version", "1.04"}, {"X-Goog-Visitor-Id", v}}
+            : new String[][]{{"Content-Type", "application/json"}, {"X-Goog-Api-Format-Version", "2"}, {"X-YouTube-Client-Name", "101"}, {"X-YouTube-Client-Version", "1.04"}};
+    }
+
+    static String mintVisitor() {
+        try {
+            String out = http("https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false", "{\"context\":{\"client\":{" + VOS_CLIENT + "}}}", VOS_UA, vosHeaders(""));
+            String v = new JSONObject(out).getJSONObject("responseContext").optString("visitorData");
+            if (v.length() > 0) visitor = v;
+        } catch (Exception e) { Log.add("visitor_id failed: " + e); }
+        return visitor;
+    }
+
+    /**
+     * Full-length probe. Untokened googlevideo links from the IOS / Android VR clients answer the first
+     * byte, then refuse after about 786 KB (the song dies after ~30 s). So ask for the LAST byte.
+     */
+    static String deep(String url, String ua, long len) {
+        long at = len > 1 ? len - 1 : 1048576L;
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(8000); c.setReadTimeout(10000); c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", ua);
+            c.setRequestProperty("Range", "bytes=" + at + "-" + at);
+            int code = c.getResponseCode();
+            if (code == 200 || code == 206 || (code == 416 && len <= 1)) return "";
+            return "HTTP " + code + " at byte " + at;
+        } catch (Exception e) { return String.valueOf(e); }
+    }
+
+    /** Resolves a YouTube audio stream that survives to the last byte. Returns {url, ua} or null. */
+    static String[] ytStream(String vid) {
+        String[][] clients = new String[][]{
+            {"VISIONOS", null, VOS_UA},
+            {"ANDROID_VR", "{\"context\":{\"client\":{\"clientName\":\"ANDROID_VR\",\"clientVersion\":\"1.60.19\",\"deviceMake\":\"Oculus\",\"deviceModel\":\"Quest 3\",\"androidSdkVersion\":32,\"osName\":\"Android\",\"osVersion\":\"12L\",\"hl\":\"en\"}},\"videoId\":\"%V\",\"contentCheckOk\":true,\"racyCheckOk\":true}",
+             "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"},
+            {"IOS", "{\"context\":{\"client\":{\"clientName\":\"IOS\",\"clientVersion\":\"20.10.4\",\"deviceMake\":\"Apple\",\"deviceModel\":\"iPhone16,2\",\"osName\":\"iPhone\",\"osVersion\":\"18.3.2.22D82\",\"hl\":\"en\"}},\"videoId\":\"%V\",\"contentCheckOk\":true,\"racyCheckOk\":true}",
+             "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"},
+            {"TV_EMBED", "{\"context\":{\"client\":{\"clientName\":\"TVHTML5_SIMPLY_EMBEDDED_PLAYER\",\"clientVersion\":\"2.0\",\"hl\":\"en\"},\"thirdParty\":{\"embedUrl\":\"https://www.youtube.com/\"}},\"videoId\":\"%V\",\"contentCheckOk\":true,\"racyCheckOk\":true}",
+             "Mozilla/5.0 (PlayStation; PlayStation 4/12.00) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15"}
+        };
+        for (int attempt = 0; attempt < 2; attempt++) {
+            boolean bot = false;
+            for (String[] cl : clients) {
+                try {
+                    String out; String[][] hd = new String[][]{{"Content-Type", "application/json"}};
+                    if (cl[0].equals("VISIONOS")) {
+                        String v = visitor.length() > 0 ? visitor : mintVisitor();
+                        String ctx = "{\"context\":{\"client\":{" + VOS_CLIENT + (v.length() > 0 ? ",\"visitorData\":\"" + v + "\"" : "") + "}},\"videoId\":\"" + vid + "\",\"contentCheckOk\":true,\"racyCheckOk\":true}";
+                        out = http("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", ctx, cl[2], vosHeaders(v));
+                    } else {
+                        out = http("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", cl[1].replace("%V", vid), cl[2], hd);
+                    }
+                    JSONObject d = new JSONObject(out);
+                    Pick p = pickAudio(d);
+                    if (p.url.length() > 0) {
+                        String bad = deep(p.url, cl[2], p.len);
+                        if (bad.length() == 0) { Log.add("YT " + cl[0] + " ok (probed to the last byte)"); return new String[]{p.url, cl[2]}; }
+                        Log.add("YT " + cl[0] + " url cut off: " + bad);
+                    } else {
+                        JSONObject ps = d.optJSONObject("playabilityStatus");
+                        String why = ps == null ? "no playabilityStatus" : ps.optString("status") + " " + ps.optString("reason");
+                        if (why.toLowerCase().contains("bot")) bot = true;
+                        Log.add("YT " + cl[0] + " no stream: " + why);
+                    }
+                } catch (Exception e) { Log.add("YT " + cl[0] + " error: " + e); }
+            }
+            if (bot && attempt == 0) { visitor = ""; Log.add("YT bot check: minting a fresh visitor id"); } else break;
+        }
+        return null;
     }
 
     static Res youtube(String vid) {
         Res r = new Res();
         if (vid == null || vid.length() < 5) return r;
-        String[][] clients = new String[][]{
-            {"{\"context\":{\"client\":{\"clientName\":\"ANDROID_VR\",\"clientVersion\":\"1.60.19\",\"deviceMake\":\"Oculus\",\"deviceModel\":\"Quest 3\",\"androidSdkVersion\":32,\"osName\":\"Android\",\"osVersion\":\"12L\",\"hl\":\"en\"}},\"videoId\":\"%V\",\"contentCheckOk\":true,\"racyCheckOk\":true}",
-             "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"},
-            {"{\"context\":{\"client\":{\"clientName\":\"IOS\",\"clientVersion\":\"20.10.4\",\"deviceMake\":\"Apple\",\"deviceModel\":\"iPhone16,2\",\"osName\":\"iPhone\",\"osVersion\":\"18.3.2.22D82\",\"hl\":\"en\"}},\"videoId\":\"%V\",\"contentCheckOk\":true,\"racyCheckOk\":true}",
-             "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"},
-            {"{\"context\":{\"client\":{\"clientName\":\"TVHTML5_SIMPLY_EMBEDDED_PLAYER\",\"clientVersion\":\"2.0\",\"hl\":\"en\"},\"thirdParty\":{\"embedUrl\":\"https://www.youtube.com/\"}},\"videoId\":\"%V\",\"contentCheckOk\":true,\"racyCheckOk\":true}",
-             "Mozilla/5.0 (PlayStation; PlayStation 4/12.00) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15"}
-        };
-        for (String[] cl : clients) {
-            try {
-                String out = http("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", cl[0].replace("%V", vid), cl[1],
-                        new String[][]{{"Content-Type", "application/json"}});
-                JSONObject d = new JSONObject(out);
-                String u = pickAudio(d);
-                String cn = cl[0].contains("ANDROID_VR") ? "ANDROID_VR" : cl[0].contains("\"IOS\"") ? "IOS" : "TV_EMBED";
-                if (u.length() > 0) {
-                    String bad = validate(u, cl[1]);
-                    if (bad.length() == 0) { r.url = Proxy.urlFor(u, cl[1]); r.ua = ""; r.src = "YT"; Log.add("YT " + cn + " ok, via local proxy"); return r; }
-                    Log.add("YT " + cn + " url rejected: " + bad);
-                } else {
-                    JSONObject ps = d.optJSONObject("playabilityStatus");
-                    Log.add("YT " + cn + " no stream: " + (ps == null ? "no playabilityStatus" : ps.optString("status") + " " + ps.optString("reason")));
-                }
-            } catch (Exception e) { Log.add("YT client error: " + e); }
-        }
+        String[] s = ytStream(vid);
+        if (s != null) { r.url = Proxy.urlFor(s[0], s[1], vid); r.ua = ""; r.src = "YT"; Log.add("YT stream via local proxy"); }
         return r;
     }
 
@@ -124,13 +183,17 @@ public class Resolver {
                 order.add(first); for (String x : uas) if (!x.equals(first)) order.add(x);
                 for (String ua : order) {
                     last = validate(u, ua);
-                    if (last.length() == 0) { r.url = Proxy.urlFor(u, ua); r.ua = ""; r.src = "YT"; Log.add("NewPipe stream ok, via local proxy"); return r; }
+                    if (last.length() == 0) last = deep(u, ua, 0);
+                    if (last.length() == 0) { r.url = Proxy.urlFor(u, ua, vid); r.ua = ""; r.src = "YT"; Log.add("NewPipe stream ok, via local proxy"); return r; }
                 }
             }
             Log.add("NewPipe streams rejected: " + last);
         } catch (Throwable e) { Log.add("NewPipe failed: " + e); }
         return r;
     }
+
+    static volatile String order = "yt,audius,deezer";
+    static volatile boolean offline = false;
 
     static String norm(String s) { return s == null ? "" : s.toLowerCase().replaceAll("[^\\p{L}\\p{N} ]", " ").replaceAll("\\s+", " ").trim(); }
 
@@ -189,14 +252,23 @@ public class Resolver {
         }
         String title = t.optString("title"), artist = t.optString("artist");
         Log.add("Resolving: " + title + " - " + artist + " (vid " + t.optString("vid") + ")");
-        Res r = newpipe(t.optString("vid"));
-        if (r.url.length() > 0) return r;
-        r = youtube(t.optString("vid"));
-        if (r.url.length() > 0) return r;
-        r = audius(title, artist, t.optDouble("dur", 0));
-        if (r.url.length() > 0) { Log.add("Using Audius (YouTube failed)"); return r; }
-        r = deezer(title, artist);
-        if (r.url.length() > 0) { Log.add("Using Deezer 30s preview (YouTube failed)"); return r; }
+        if (offline) { Res o = new Res(); o.err = "Offline mode is on and this song is not downloaded."; Log.add(o.err); return o; }
+        Res r = new Res();
+        for (String p : order.split(",")) {
+            p = p.trim();
+            if (p.equals("yt")) {
+                r = youtube(t.optString("vid"));
+                if (r.url.length() == 0) r = newpipe(t.optString("vid"));
+            } else if (p.equals("audius")) {
+                r = audius(title, artist, t.optDouble("dur", 0));
+                if (r.url.length() > 0) Log.add("Using Audius");
+            } else if (p.equals("deezer")) {
+                r = deezer(title, artist);
+                if (r.url.length() > 0) Log.add("Using Deezer 30s preview");
+            }
+            if (r.url.length() > 0) return r;
+        }
+        r = new Res();
         r.err = "No source could play this song. See Log.";
         return r;
     }
