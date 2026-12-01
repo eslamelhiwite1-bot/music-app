@@ -143,6 +143,7 @@ public class PlayerService extends Service {
             public void onPrepared(MediaPlayer m) {
                 prepared = true; buffering = false; cBuffering = false;
                 cDur = m.getDuration();
+                if (resumeAt > 0) { try { m.seekTo(resumeAt); cPos = resumeAt; } catch (Exception e) { } resumeAt = 0; }
                 applyVolume();
                 applySpeed();
                 if (wantPlay) startPlayback();
@@ -154,6 +155,12 @@ public class PlayerService extends Service {
         });
         mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
             public boolean onError(MediaPlayer m, int what, int extra) {
+                if (prepared && cPos > 1000 && resumeTries < 3 && (extra == -1004 || extra == -1005 || extra == -110 || what == 100)) {
+                    resumeTries++; resumeAt = cPos;
+                    Log.add("Stream broke at " + cPos + " ms (" + what + "/" + extra + "), resuming, try " + resumeTries);
+                    prepared = false; wantPlay = true; loadCurrent();
+                    return true;
+                }
                 prepared = false; buffering = false; cBuffering = false; cPlaying = false;
                 cErr = "Player error " + what + "/" + extra + " from " + cSrc + ". Tap play to retry.";
                 Log.add(cErr);
@@ -209,10 +216,12 @@ public class PlayerService extends Service {
     String curSrc = "";
     volatile String cSrc = "";
     volatile String cErr = "";
+    int resumeTries = 0, resumeAt = 0;
 
     void loadCurrent() {
         final JSONObject t = cur();
         if (t == null) return;
+        if (cIdx != idx) { resumeTries = 0; resumeAt = 0; }
         cIdx = idx;
         prepared = false; buffering = true; cBuffering = true; cPos = 0; cDur = 0; cSrc = ""; cErr = "";
         final int tok = ++loadToken;
