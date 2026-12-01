@@ -70,3 +70,4 @@ body.noanim *{transition:none!important;animation:none!important}
 .row[data-a=go]{align-items:center}
 .chips{overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .car{scrollbar-width:none}.car::-webkit-scrollbar{display:none}
+/* v1.2 */
