@@ -43,3 +43,30 @@ input[type=range]{width:100%;accent-color:var(--ac)}.times{display:flex;justify-
 .stat{display:flex;gap:10px;padding:0 16px}.stat div{flex:1;background:var(--card);border-radius:14px;padding:14px;text-align:center}.stat b{font-size:22px;display:block}.stat span{font-size:12px;color:var(--mu)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;background:#222a42;padding:10px 16px;border-radius:20px;font-size:13px;z-index:30;display:none}
 .pb{width:44px;height:3px;background:var(--card2);border-radius:2px;margin-top:4px}.pb i{display:block;height:3px;background:var(--ac)}
+svg{width:1em;height:1em;fill:currentColor;display:block}
+.ib{display:flex;align-items:center;justify-content:center;font-size:22px;padding:8px;border-radius:50%}
+.ib svg{width:22px;height:22px}
+#nav span{display:flex;font-size:24px}#nav span svg{width:24px;height:24px}
+#nav div{gap:2px}
+#mini button{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;font-size:26px;padding:0}
+#mini button svg{width:26px;height:26px}
+#full .tb span{display:flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:50%}
+#full .tb span svg{width:28px;height:28px}
+.ctl{gap:6px;justify-content:space-between;padding:6px 6px 0}
+.ctl button{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;padding:0;font-size:30px;color:var(--tx)}
+.ctl button svg{width:30px;height:30px}
+.ctl #pp{width:72px;height:72px;font-size:40px}.ctl #pp svg{width:38px;height:38px}
+.ctl #shuf,.ctl #rep{color:var(--mu)}.ctl #shuf svg,.ctl #rep svg{width:24px;height:24px}
+.tools button b{display:flex;font-weight:400}.tools button b svg{width:24px;height:24px}
+#flike{display:flex}#flike svg{width:26px;height:26px}
+.top{display:flex;align-items:center;gap:4px;padding:6px 8px 0}.back{display:flex;width:40px;height:40px;align-items:center;justify-content:center;font-size:28px;color:var(--tx)}.back svg{width:28px;height:28px}
+.sug{margin:0 16px;background:var(--card);border-radius:12px;overflow:hidden}.sug div{padding:12px 14px;border-bottom:1px solid #ffffff0d;font-size:15px}
+.chip svg{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.row.cur b{color:var(--ac)}
+body.pure,body.pure #view,body.pure #nav{background:#000}
+body.noanim *{transition:none!important;animation:none!important}
+.card img,.hero img{border-radius:var(--cr,12px)}
+.sw{justify-content:space-between}.sw input{width:44px;height:24px;accent-color:var(--ac)}
+.row[data-a=go]{align-items:center}
+.chips{overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.car{scrollbar-width:none}.car::-webkit-scrollbar{display:none}
