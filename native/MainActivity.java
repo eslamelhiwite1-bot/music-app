@@ -64,6 +64,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String state() { return PlayerService.state(); }
         @JavascriptInterface public String fxInfo() { return PlayerService.fxInfo(); }
         @JavascriptInterface public void setFx(String k, float v) { PlayerService.setFxVal(k, v); }
+        @JavascriptInterface public void retry() { PlayerService.retry(); }
+        @JavascriptInterface public String log() { return Log.dump(); }
+        @JavascriptInterface public void clearLog() { Log.clear(); }
         @JavascriptInterface public void sleep(int minutes) { PlayerService.sleep(minutes); }
         @JavascriptInterface public String dlStart(String id, String url, String meta) { return Downloads.start(MainActivity.this, id, url, meta); }
         @JavascriptInterface public String dlLimits() { return "{\"songs\":" + Downloads.maxSongs(MainActivity.this) + ",\"mb\":" + Downloads.maxMb(MainActivity.this) + "}"; }
