@@ -16,11 +16,12 @@ public class Resolver {
         public String url = "";
         public String ua = "";
         public String src = "";
+        public String err = "";
     }
 
     static String http(String url, String body, String ua, String[][] headers) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(10000); c.setReadTimeout(15000); c.setInstanceFollowRedirects(true);
+        c.setConnectTimeout(8000); c.setReadTimeout(10000); c.setInstanceFollowRedirects(true);
         c.setRequestProperty("User-Agent", ua);
         if (headers != null) for (String[] h : headers) c.setRequestProperty(h[0], h[1]);
         if (body != null) {
@@ -73,9 +74,61 @@ public class Resolver {
                         new String[][]{{"Content-Type", "application/json"}});
                 JSONObject d = new JSONObject(out);
                 String u = pickAudio(d);
-                if (u.length() > 0) { r.url = u; r.ua = cl[1]; r.src = "YT"; return r; }
-            } catch (Exception e) { }
+                String cn = cl[0].contains("ANDROID_VR") ? "ANDROID_VR" : cl[0].contains("\"IOS\"") ? "IOS" : "TV_EMBED";
+                if (u.length() > 0) {
+                    String bad = validate(u, cl[1]);
+                    if (bad.length() == 0) { r.url = u; r.ua = cl[1]; r.src = "YT"; Log.add("YT " + cn + " ok"); return r; }
+                    Log.add("YT " + cn + " url rejected: " + bad);
+                } else {
+                    JSONObject ps = d.optJSONObject("playabilityStatus");
+                    Log.add("YT " + cn + " no stream: " + (ps == null ? "no playabilityStatus" : ps.optString("status") + " " + ps.optString("reason")));
+                }
+            } catch (Exception e) { Log.add("YT client error: " + e); }
         }
+        return r;
+    }
+
+    /** Checks on the phone that a stream URL really answers. Returns "" when fine, else the reason. */
+    static String validate(String url, String ua) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(8000); c.setReadTimeout(10000); c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", ua);
+            c.setRequestProperty("Range", "bytes=0-1023");
+            int code = c.getResponseCode();
+            if (code == 200 || code == 206) {
+                InputStream in = c.getInputStream(); byte[] b = new byte[512]; int n = in.read(b); in.close();
+                return n > 0 ? "" : "empty body";
+            }
+            return "HTTP " + code;
+        } catch (Exception e) { return String.valueOf(e); }
+    }
+
+    static Res newpipe(String vid) {
+        Res r = new Res();
+        if (vid == null || vid.length() < 5) return r;
+        try {
+            java.util.List<String> urls = Np.audioUrls(vid);
+            Log.add("NewPipe listed " + urls.size() + " audio streams");
+            String[] uas = new String[]{
+                "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+                "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+                "com.google.android.youtube/19.44.38 (Linux; U; Android 14) gzip",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"};
+            String last = "";
+            int tries = 0;
+            for (String u : urls) {
+                if (tries++ >= 3) break;
+                String first = u.contains("c=IOS") ? uas[0] : u.contains("c=ANDROID_VR") ? uas[1] : u.contains("c=ANDROID") ? uas[2] : uas[3];
+                java.util.List<String> order = new java.util.ArrayList<String>();
+                order.add(first); for (String x : uas) if (!x.equals(first)) order.add(x);
+                for (String ua : order) {
+                    last = validate(u, ua);
+                    if (last.length() == 0) { r.url = u; r.ua = ua; r.src = "YT"; Log.add("NewPipe stream ok"); return r; }
+                }
+            }
+            Log.add("NewPipe streams rejected: " + last);
+        } catch (Throwable e) { Log.add("NewPipe failed: " + e); }
         return r;
     }
 
@@ -104,7 +157,8 @@ public class Resolver {
                     return r;
                 }
             }
-        } catch (Exception e) { }
+            Log.add("Audius: no close match");
+        } catch (Exception e) { Log.add("Audius failed: " + e); }
         return r;
     }
 
@@ -121,7 +175,8 @@ public class Resolver {
                     return r;
                 }
             }
-        } catch (Exception e) { }
+            Log.add("Deezer: no match");
+        } catch (Exception e) { Log.add("Deezer failed: " + e); }
         return r;
     }
 
@@ -133,10 +188,16 @@ public class Resolver {
             return r;
         }
         String title = t.optString("title"), artist = t.optString("artist");
-        Res r = youtube(t.optString("vid"));
+        Log.add("Resolving: " + title + " - " + artist + " (vid " + t.optString("vid") + ")");
+        Res r = newpipe(t.optString("vid"));
+        if (r.url.length() > 0) return r;
+        r = youtube(t.optString("vid"));
         if (r.url.length() > 0) return r;
         r = audius(title, artist, t.optDouble("dur", 0));
-        if (r.url.length() > 0) return r;
-        return deezer(title, artist);
+        if (r.url.length() > 0) { Log.add("Using Audius (YouTube failed)"); return r; }
+        r = deezer(title, artist);
+        if (r.url.length() > 0) { Log.add("Using Deezer 30s preview (YouTube failed)"); return r; }
+        r.err = "No source could play this song. See Log.";
+        return r;
     }
 }
