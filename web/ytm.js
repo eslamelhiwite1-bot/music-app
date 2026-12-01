@@ -1,11 +1,12 @@
 // YouTube Music catalog (search, albums, artists, playlists) through the public web endpoints. No login.
 const YTM = (() => {
-  const CLIENT = { clientName: 'WEB_REMIX', clientVersion: '1.20241127.01.00', hl: 'en' };
+  const CLIENT = { clientName: 'WEB_REMIX', clientVersion: '1.20241127.01.00', hl: 'en', gl: 'EG' };
   const FILTER = {
     songs: 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
     albums: 'EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D',
     artists: 'EgWKAQIgAWoMEA4QChADEAQQCRAF',
-    playlists: 'EgeKAQQoAEABagwQDhAKEAMQBBAJEAU%3D'
+    playlists: 'EgeKAQQoAEABagwQDhAKEAMQBBAJEAU%3D',
+    videos: 'EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D'
   };
   let postFn = null;
   const setPost = f => { postFn = f; };
@@ -109,6 +110,28 @@ const YTM = (() => {
     return { title: runs(h.title), sub: runs(h.straplineTextOne) || runs(h.subtitle), art: thumb(h), desc: runs(findKey(h, 'description') || {}) };
   }
   const search = async (q, type) => items(await call('search', Object.assign({ query: q }, type ? { params: FILTER[type] } : {})));
+  // Mochy-style pages straight from YouTube Music
+  const home = async () => shelves(await call('browse', { browseId: 'FEmusic_home' }));
+  const moods = async () => {
+    const r = await call('browse', { browseId: 'FEmusic_moods_and_genres' });
+    const out = [];
+    walk(r, (k, v) => { if (k === 'musicNavigationButtonRenderer') { const be = (v.clickCommand || {}).browseEndpoint; if (be) out.push({ title: runs(v.buttonText), browseId: be.browseId, params: be.params }); } });
+    return out;
+  };
+  const moodPage = async (m) => shelves(await call('browse', { browseId: m.browseId, params: m.params }));
+  const suggest = async (q) => {
+    const r = await call('music/get_search_suggestions', { input: q });
+    const out = [];
+    walk(r, (k, v) => { if (k === 'searchSuggestionRenderer') out.push(runs(v.suggestion)); });
+    return out;
+  };
+  const searchAllShelves = async (q) => {
+    const r = await call('search', { query: q });
+    const sh = shelves(r);
+    const top = [];
+    walk(r, (k, v) => { if (k === 'musicCardShelfRenderer') { const be = (v.title && v.title.runs && v.title.runs[0] && v.title.runs[0].navigationEndpoint) || {}; const b = be.browseEndpoint, w = be.watchEndpoint; const id = b ? b.browseId : ''; const vid = w ? w.videoId : ''; const kind = kindOf(id, vid); if (kind !== 'other') { const sub = runs(v.subtitle); const parts = sub.split(' \u2022 ').map(x => x.trim()); let type = ''; if (parts.length && TYPE_WORDS.includes(parts[0])) type = parts.shift(); top.push({ kind, id: kind === 'song' ? 'yt' + vid : id, vid, title: runs(v.title), sub: parts.join(' \u2022 '), artist: parts[0] || '', album: '', art: thumb(v), dur: 0, type }); } } });
+    return { top: top[0] || null, shelves: sh };
+  };
   const toTrack = x => ({ id: x.id, vid: x.vid, title: x.title, artist: x.artist || x.sub, art: x.art, dur: x.dur, src: 'YT', full: true });
   async function album(id) {
     const r = await call('browse', { browseId: id });
@@ -129,6 +152,6 @@ const YTM = (() => {
     walk(r, (k, v) => { if (k === 'musicShelfRenderer' || k === 'musicPlaylistShelfRenderer') for (const c of (v.contents || [])) if (c.musicResponsiveListItemRenderer) tracks.push(parseListItem(c.musicResponsiveListItemRenderer)); });
     return { head: h, tracks: tracks.filter(t => t.kind === 'song').map(toTrack) };
   }
-  return { setPost, search, album, artist, playlist, items, shelves, header, toTrack, FILTER };
+  return { setPost, home, moods, moodPage, suggest, searchAllShelves, search, album, artist, playlist, items, shelves, header, toTrack, FILTER };
 })();
 if (typeof module !== 'undefined') module.exports = YTM;
