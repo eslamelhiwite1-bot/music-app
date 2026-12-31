@@ -47,6 +47,9 @@ public class Resolver {
         public String ua = "";
         public String src = "";
         public String err = "";
+        /** Set when the app could not find the exact song and plays another one by the same artist. */
+        public String sub = "";
+        public String subA = "";
     }
 
     static String http(String url, String body, String ua, String[][] headers) throws Exception {
@@ -327,6 +330,40 @@ public class Resolver {
         return r;
     }
 
+    /** Last honest resort before a 30-second preview: another full track by the same artist on Audius. */
+    static Res audiusArtist(String artist) {
+        Res r = new Res();
+        try {
+            String a = artist == null ? "" : artist;
+            int cut = a.indexOf(',');
+            if (cut > 0) a = a.substring(0, cut);
+            cut = a.indexOf(" & ");
+            if (cut > 0) a = a.substring(0, cut);
+            cut = a.toLowerCase().indexOf(" feat");
+            if (cut > 0) a = a.substring(0, cut);
+            a = a.trim();
+            if (a.length() < 2) return r;
+            String q = URLEncoder.encode(a, "UTF-8");
+            String out = http("https://api.audius.co/v1/tracks/search?limit=10&app_name=djhwaity&query=" + q, null, "DJHwaity", null);
+            JSONArray arr = new JSONObject(out).getJSONArray("data");
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject t = arr.getJSONObject(i);
+                String un = t.getJSONObject("user").optString("name");
+                double d = t.optDouble("duration", 0);
+                boolean mine = similar(un, a) || similar(t.optString("title"), a) || norm(t.optString("title")).contains(norm(a));
+                if (mine && d >= 60) {
+                    r.url = "https://api.audius.co/v1/tracks/" + t.getString("id") + "/stream?app_name=djhwaity";
+                    r.ua = "DJHwaity"; r.src = "Audius";
+                    r.sub = t.optString("title"); r.subA = un;
+                    Log.add("Audius: playing another track by " + a + " - " + r.sub);
+                    return r;
+                }
+            }
+            Log.add("Audius: nothing else by " + a);
+        } catch (Exception e) { Log.add("Audius artist search failed: " + e); }
+        return r;
+    }
+
     static Res deezer(String title, String artist) {
         Res r = new Res();
         try {
@@ -364,6 +401,7 @@ public class Resolver {
             } else if (p.equals("audius")) {
                 r = audius(title, artist, t.optDouble("dur", 0));
                 if (r.url.length() > 0) Log.add("Using Audius");
+                else r = audiusArtist(artist);
             } else if (p.equals("deezer")) {
                 r = deezer(title, artist);
                 if (r.url.length() > 0) Log.add("Using Deezer 30s preview");
