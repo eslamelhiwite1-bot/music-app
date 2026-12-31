@@ -351,10 +351,10 @@ function applySheet(v) {
   sheetV = v;
   const peek = $('#full .peek');
   if (!peek) return;
-  const hidden = Math.max(0, window.innerHeight * 0.46 - 96);
+  const hidden = Math.max(0, window.innerHeight * 0.46 - 84);
   peek.style.transform = 'translateY(' + (1 - v) * hidden + 'px)';
   const cr = $('#bgc');
-  if (cr) cr.style.transform = 'scale(' + (1 - 0.13 * v) + ') translateY(' + (-10 * v) + 'px)';
+  if (cr) cr.style.transform = 'scale(' + (1 - 0.06 * v) + ')';
   const dim = $('#full .dim');
   if (dim) dim.style.opacity = String(1 - 0.35 * v);
 }
