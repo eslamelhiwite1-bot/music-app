@@ -18,8 +18,6 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
-import android.media.MediaPlayer;
-import android.media.PlaybackParams;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
 import android.media.audiofx.LoudnessEnhancer;
@@ -32,6 +30,19 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.cache.CacheDataSource;
+import androidx.media3.datasource.cache.NoOpCacheEvictor;
+import androidx.media3.datasource.cache.SimpleCache;
+import androidx.media3.database.StandaloneDatabaseProvider;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -55,7 +66,8 @@ public class PlayerService extends Service {
     static final String A_STOP = "app.music.player.STOP";
 
     final Handler h = new Handler(Looper.getMainLooper());
-    MediaPlayer mp;
+    ExoPlayer player;
+    SimpleCache cache;
     MediaSession session;
     AudioManager am;
     AudioFocusRequest focusReq;
@@ -87,9 +99,10 @@ public class PlayerService extends Service {
     final Runnable tick = new Runnable() {
         public void run() {
             try {
-                if (mp != null && prepared) {
-                    cPos = mp.getCurrentPosition();
-                    cDur = mp.getDuration();
+                if (player != null && prepared) {
+                    cPos = (int) Math.max(0, player.getCurrentPosition());
+                    long dd = player.getDuration();
+                    if (dd > 0 && dd != C.TIME_UNSET) cDur = (int) dd;
                     if (fadeMs > 0) applyVolume();
                 }
                 if (sleepAt > 0 && System.currentTimeMillis() >= sleepAt) {
@@ -134,38 +147,58 @@ public class PlayerService extends Service {
     }
 
     void newPlayer() {
-        mp = new MediaPlayer();
-        mp.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-        mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
-        mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
-            public void onPrepared(MediaPlayer m) {
-                prepared = true; buffering = false; cBuffering = false;
-                cDur = m.getDuration();
-                if (resumeAt > 0) { try { m.seekTo(resumeAt); cPos = resumeAt; } catch (Exception e) { } resumeAt = 0; }
-                applyVolume();
-                applySpeed();
-                if (wantPlay) startPlayback();
+        if (player != null) return;
+        try {
+            java.io.File dir = new java.io.File(getFilesDir(), "media_cache");
+            if (!dir.exists()) dir.mkdirs();
+            cache = new SimpleCache(dir, new NoOpCacheEvictor(), new StandaloneDatabaseProvider(this));
+        } catch (Throwable t) { cache = null; Log.add("Offline cache off: " + t); }
+        player = new ExoPlayer.Builder(this)
+                .setLoadControl(new DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(20000, 90000, 1200, 2500)
+                        .build())
+                .build();
+        player.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false);
+        player.setHandleAudioBecomingNoisy(true);
+        player.setWakeMode(C.WAKE_MODE_NETWORK);
+        try { player.setAudioSessionId(androidx.media3.common.util.Util.generateAudioSessionIdV21(this)); } catch (Throwable t) { }
+        player.addListener(new Player.Listener() {
+            @Override public void onPlaybackStateChanged(int st) {
+                if (st == Player.STATE_READY) {
+                    prepared = true; buffering = false; cBuffering = false;
+                    long d = player.getDuration();
+                    if (d > 0 && d != C.TIME_UNSET) cDur = (int) d;
+                    if (resumeAt > 0) { try { player.seekTo(resumeAt); cPos = resumeAt; } catch (Exception e) { } resumeAt = 0; }
+                    loadFx();
+                    applyVolume(); applySpeed();
+                    if (wantPlay) startPlayback();
+                    updateAll();
+                } else if (st == Player.STATE_BUFFERING) {
+                    buffering = true; cBuffering = true; updateAll();
+                } else if (st == Player.STATE_ENDED) {
+                    doNext(true);
+                }
+            }
+            @Override public void onIsPlayingChanged(boolean p) {
+                cPlaying = p;
+                try {
+                    if (p) { if (!wl.isHeld()) wl.acquire(6 * 60 * 60 * 1000L); }
+                    else if (wl.isHeld()) wl.release();
+                } catch (Exception e) { }
                 updateAll();
             }
-        });
-        mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-            public void onCompletion(MediaPlayer m) { doNext(true); }
-        });
-        mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-            public boolean onError(MediaPlayer m, int what, int extra) {
-                if (prepared && cPos > 1000 && resumeTries < 3 && (extra == -1004 || extra == -1005 || extra == -110 || what == 100)) {
+            @Override public void onPlayerError(PlaybackException e) {
+                if (prepared && cPos > 1000 && resumeTries < 3) {
                     resumeTries++; resumeAt = cPos;
-                    Log.add("Stream broke at " + cPos + " ms (" + what + "/" + extra + "), resuming, try " + resumeTries);
+                    Log.add("Stream broke at " + cPos + " ms, resuming, try " + resumeTries);
                     prepared = false; wantPlay = true; loadCurrent();
-                    return true;
+                    return;
                 }
                 prepared = false; buffering = false; cBuffering = false; cPlaying = false;
-                cErr = "Player error " + what + "/" + extra + " from " + cSrc + ". Tap play to retry.";
-                Log.add(cErr);
+                cErr = "Playback error from " + cSrc + ". Tap play to retry.";
+                Log.add(cErr + " :: " + e.getMessage());
                 updateAll();
-                return true;
             }
         });
     }
@@ -254,7 +287,7 @@ public class PlayerService extends Service {
                         buffering = false; cBuffering = false; cPlaying = false;
                         cErr = "Timed out opening the stream from " + cSrc + ". Tap play to retry.";
                         Log.add(cErr);
-                        try { mp.reset(); } catch (Exception e) { }
+                        try { if (player != null) player.stop(); } catch (Exception e) { }
                         updateAll();
                     }
                 } }, 25000);
@@ -264,17 +297,29 @@ public class PlayerService extends Service {
 
     void startSource(String src, String ua, int tok) {
         try {
-            mp.reset();
-            if (ua.length() > 0 && src.startsWith("http")) {
-                java.util.HashMap<String, String> hd = new java.util.HashMap<String, String>();
-                hd.put("User-Agent", ua);
-                mp.setDataSource(this, android.net.Uri.parse(src), hd);
-            } else mp.setDataSource(src);
-            mp.prepareAsync();
-        } catch (Exception e) {
-            try { mp.release(); } catch (Exception x) { }
-            newPlayer();
-            try { mp.setDataSource(src); mp.prepareAsync(); } catch (Exception x) { }
+            if (player == null) newPlayer();
+            android.net.Uri u = src.startsWith("/")
+                    ? android.net.Uri.fromFile(new java.io.File(src))
+                    : android.net.Uri.parse(src);
+            DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
+                    .setUserAgent(ua != null && ua.length() > 0 ? ua : "Mozilla/5.0 (Linux; Android 13; Mobile)")
+                    .setConnectTimeoutMs(15000)
+                    .setReadTimeoutMs(20000)
+                    .setAllowCrossProtocolRedirects(true);
+            androidx.media3.datasource.DataSource.Factory df = hf;
+            if (cache != null) {
+                df = new CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(hf)
+                        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+            }
+            ProgressiveMediaSource ms = new ProgressiveMediaSource.Factory(df).createMediaSource(MediaItem.fromUri(u));
+            player.setMediaSource(ms);
+            player.prepare();
+            player.setPlayWhenReady(wantPlay);
+        } catch (Throwable e) {
+            cErr = "Could not open stream from " + cSrc;
+            Log.add("startSource failed: " + e);
+            prepared = false; buffering = false; cBuffering = false;
+            updateAll();
         }
     }
 
@@ -298,7 +343,7 @@ public class PlayerService extends Service {
 
     void startPlayback() {
         focus();
-        try { mp.start(); } catch (Exception e) { }
+        try { if (player != null) player.play(); } catch (Exception e) { }
         cPlaying = true;
         if (!wl.isHeld()) wl.acquire(6 * 60 * 60 * 1000L);
         updateAll();
@@ -314,7 +359,7 @@ public class PlayerService extends Service {
 
     void doPauseKeepFocus() {
         wantPlay = false;
-        try { if (prepared && mp.isPlaying()) mp.pause(); } catch (Exception e) { }
+        try { if (player != null) player.pause(); } catch (Exception e) { }
         cPlaying = false;
         updateAll();
     }
@@ -360,7 +405,7 @@ public class PlayerService extends Service {
     }
 
     void doSeek(int ms) {
-        try { if (prepared) { mp.seekTo(ms); cPos = ms; } } catch (Exception e) { }
+        try { if (player != null && prepared) { player.seekTo(ms); cPos = ms; } } catch (Exception e) { }
         updateAll();
     }
 
@@ -373,27 +418,20 @@ public class PlayerService extends Service {
                 float fout = Math.min(1f, (cDur - cPos) / (float) fadeMs);
                 g = Math.max(0f, Math.min(fin, fout));
             }
-            float l = vol * g * (pan > 0 ? 1f - pan : 1f);
-            float r = vol * g * (pan < 0 ? 1f + pan : 1f);
-            mp.setVolume(l, r);
+            if (player != null) player.setVolume(vol * g);
         } catch (Exception e) { }
     }
 
     void applySpeed() {
-        if (Build.VERSION.SDK_INT >= 23 && prepared) {
-            try {
-                PlaybackParams p = mp.getPlaybackParams();
-                p.setSpeed(speed);
-                mp.setPlaybackParams(p);
-                if (!wantPlay && mp.isPlaying()) mp.pause();
-            } catch (Exception e) { }
-        }
+        if (player == null) return;
+        try { player.setPlaybackSpeed(speed > 0 ? speed : 1f); } catch (Exception e) { }
     }
 
     SharedPreferences fx() { return getSharedPreferences("fx", MODE_PRIVATE); }
 
     void loadFx() {
-        int sid = mp.getAudioSessionId();
+        int sid = player != null ? player.getAudioSessionId() : 0;
+        if (sid <= 0) { eq = null; bass = null; virt = null; rev = null; loud = null; return; }
         try { eq = new Equalizer(0, sid); eq.setEnabled(true); } catch (Throwable e) { eq = null; }
         try { bass = new BassBoost(0, sid); bass.setEnabled(true); } catch (Throwable e) { bass = null; }
         try { virt = new Virtualizer(0, sid); virt.setEnabled(true); } catch (Throwable e) { virt = null; }
@@ -567,7 +605,8 @@ public class PlayerService extends Service {
     @Override public void onDestroy() {
         try { unregisterReceiver(noisy); } catch (Exception e) { }
         h.removeCallbacksAndMessages(null);
-        try { mp.release(); } catch (Exception e) { }
+        try { if (player != null) player.release(); } catch (Exception e) { }
+        try { if (cache != null) cache.release(); } catch (Exception e) { }
         try { session.release(); } catch (Exception e) { }
         try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(7); } catch (Exception e) { }
         if (wl != null && wl.isHeld()) wl.release();
