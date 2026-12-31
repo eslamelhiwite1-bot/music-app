@@ -95,6 +95,7 @@ public class Resolver {
     }
 
     static class Pick { String url = ""; long len = 0; }
+    static boolean p0(Pick p) { return p.url.length() == 0; }
 
     static Pick pickAudio(JSONObject d) {
         Pick p = new Pick();
@@ -158,7 +159,7 @@ public class Resolver {
         webConfig();
         if (webCV.length() == 0 || webVD.length() == 0) { Log.add("YT WEB: no config"); return null; }
         String pot = "";
-        try { if (appCtx != null) pot = BotGuard.get(appCtx, webVD); } catch (Throwable e) { Log.add("YT WEB: token error " + e); }
+        try { if (appCtx != null) pot = BotGuard.get(appCtx, webVD, vid); } catch (Throwable e) { Log.add("YT WEB: token error " + e); }
         if (pot.length() == 0) { Log.add("YT WEB: no poToken"); return null; }
         try {
             String body = "{\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"" + webCV
@@ -170,6 +171,8 @@ public class Resolver {
                     {"Content-Type", "application/json"}, {"X-Goog-Visitor-Id", webVD},
                     {"Origin", "https://www.youtube.com"}, {"Referer", "https://www.youtube.com/"}});
             JSONObject d = new JSONObject(out);
+            JSONObject ps = d.optJSONObject("playabilityStatus");
+            if (ps != null && p0(pickAudio(d))) Log.add("YT WEB status " + ps.optString("status") + " " + ps.optString("reason"));
             Pick p = pickAudio(d);
             if (p.url.length() == 0) {
                 JSONObject ps = d.optJSONObject("playabilityStatus");
