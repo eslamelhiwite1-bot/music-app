@@ -56,12 +56,15 @@ function cleanArtist(n){
 // The track title usually repeats the artist ("Marwan Pablo - El Hob Fein");
 // the artist line already says it, so the player shows just the song name.
 function cleanTitle(t,artist){
-  const s=String(t||'').trim(), an=String(artist||'').trim();
+  const s=String(t||'').replace(/[\u2010-\u2015\u2212\u00a0]/g, m => m === '\u00a0' ? ' ' : '-').trim();
+  const an=String(artist||'').trim();
   if(!an) return s;
-  const m=s.match(/^(.{2,60}?)\s*[\-–|:]\s+(.+)$/);
-  if(!m) return s;
   const norm=x=>x.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,'');
-  return norm(m[1])===norm(an)?m[2].trim():s;
+  const m=s.match(/^(.{2,60}?)\s*[-|:]\s+(.+)$/);
+  if(!m) return s;
+  const head=norm(m[1]), art=norm(an);
+  const hit = head===art || (head.length>=3 && (art.startsWith(head) || head.startsWith(art)));
+  return hit ? m[2].trim() : s;
 }
 const slim = t => ({ id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, url: t.url || '', vid: t.vid || '', src: t.src || '', local: (dls[t.id] && dls[t.id].path) || '' });
 const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
