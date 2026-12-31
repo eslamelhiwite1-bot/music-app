@@ -196,7 +196,8 @@ public class PlayerService extends Service {
     }
 
     void stopFg() {
-        try { stopForeground(false); } catch (Exception e) { }
+        try { stopForeground(true); } catch (Exception e) { }
+        try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(7); } catch (Exception e) { }
         fgStarted = false;
     }
 
@@ -490,7 +491,8 @@ public class PlayerService extends Service {
         Intent open = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = new Notification.Builder(this, CH)
-                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setSmallIcon(R.drawable.ic_stat_music)
+                .setColor(0xFF7AA2FF)
                 .setContentTitle(title).setContentText(artist)
                 .setContentIntent(pi).setOnlyAlertOnce(true).setShowWhen(false)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -567,6 +569,7 @@ public class PlayerService extends Service {
         h.removeCallbacksAndMessages(null);
         try { mp.release(); } catch (Exception e) { }
         try { session.release(); } catch (Exception e) { }
+        try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(7); } catch (Exception e) { }
         if (wl != null && wl.isHeld()) wl.release();
         inst = null;
         super.onDestroy();
