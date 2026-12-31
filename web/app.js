@@ -259,7 +259,10 @@ pages.more = function () {
 pages.log = function () {
   const nat = NAT ? NAT.log() : '(not inside the Android app)';
   const web = jl.join('\n');
-  view.innerHTML = topb('Log') + '<div class="chips"><div class="chip" data-a="logref">Refresh</div><div class="chip" data-a="logclr">Clear</div></div><h3>Playback</h3><textarea readonly style="width:100%;height:46vh;background:#0f1220;color:#cfd6ff;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(nat || '(empty)') + '</textarea><h3>App</h3><textarea readonly style="width:100%;height:18vh;background:#0f1220;color:#cfd6ff;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(web || '(empty)') + '</textarea>';
+  const ord = (S.order || ['yt', 'audius', 'deezer']).join(' > ');
+  const cl = S.clients || CLIENT_DEFAULT;
+  view.innerHTML = topb('Log') + '<div class="chips"><div class="chip" data-a="logref">Refresh</div><div class="chip" data-a="logclr">Clear</div></div>' +
+    '<div class="set"><b>Source order</b><small>Providers: ' + esc(ord) + '<br>YouTube clients: ' + esc(cl) + '<br>Deezer gives 30-second previews, never a full song.</small></div><h3>Playback</h3><textarea readonly style="width:100%;height:46vh;background:#0f1220;color:#cfd6ff;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(nat || '(empty)') + '</textarea><h3>App</h3><textarea readonly style="width:100%;height:18vh;background:#0f1220;color:#cfd6ff;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(web || '(empty)') + '</textarea>';
 };
 pages.stats = function () {
   const by = Object.values(stats.by); const art = {};
@@ -271,7 +274,11 @@ pages.stats = function () {
 };
 const row = (t, sub, p, icn) => `<div class="row" data-a="go" data-p="${p}"><div class="t"><b>${esc(t)}</b><span>${esc(sub)}</span></div>${ic('back').replace('<svg', '<svg style="transform:rotate(180deg);opacity:.5;width:22px;height:22px"')}</div>`;
 const sw = (id, label, sub, on) => `<label class="row sw"><div class="t"><b>${esc(label)}</b>${sub ? '<span>' + esc(sub) + '</span>' : ''}</div><input type="checkbox" id="${id}" ${on ? 'checked' : ''}></label>`;
-function pushProviders() { if (NAT && NAT.setProviders) NAT.setProviders((S.order || ['yt', 'audius', 'deezer']).join(','), !!S.offline); }
+const CLIENT_DEFAULT = 'web,visionos,android_vr,ios,tv_embed';
+function pushProviders() {
+  if (NAT && NAT.setProviders) NAT.setProviders((S.order || ['yt', 'audius', 'deezer']).join(','), !!S.offline);
+  if (NAT && NAT.setClients) NAT.setClients(S.clients || CLIENT_DEFAULT);
+}
 pages.settings = function () {
   view.innerHTML = topb('Settings') +
     row('Audio Lab', 'Equalizer, bass, 3D widen, reverb, pan, fade, speed', 'studio') +
@@ -289,8 +296,10 @@ pages.set_play = function () {
     '<small style="display:block;padding:0 16px 8px;color:var(--mu)">Tap the arrow to move a source up. The player tries them in this order.</small>' +
     sw('p_off', 'Offline mode', 'Only play downloaded songs, no network', S.offline) +
     sw('p_noskip', 'Do not skip on failure', 'Always on: a failed song stops with the error and a retry, it never skips silently', true) +
-    sw('p_diag', 'Show where songs play from', 'Small source badge on the player', S.badge);
+    sw('p_diag', 'Show where songs play from', 'Small source badge on the player', S.badge) +
+    '<div class="set"><b>YouTube clients</b><input type="text" id="cl" value="' + esc(S.clients || CLIENT_DEFAULT) + '"><small>Order tried for every song: web, visionos, android_vr, ios, tv_embed. web needs the BotGuard token. Remove one that stops working, then it is skipped without a new build.</small></div>';
   $('#p_noskip').disabled = true;
+  $('#cl').onchange = e => { S.clients = e.target.value.trim() || CLIENT_DEFAULT; saveS(); pushProviders(); toast('Client order saved'); };
   $('#p_off').onchange = e => { S.offline = e.target.checked; saveS(); pushProviders(); };
   $('#p_diag').onchange = e => { S.badge = e.target.checked; saveS(); };
 };
