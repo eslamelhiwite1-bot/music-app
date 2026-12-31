@@ -208,7 +208,7 @@ textarea{font-family:ui-monospace,Menlo,monospace;border-radius:10px;padding:10p
 #view.pushing{transform:scale(.955);opacity:.45;filter:brightness(.6)}
 #nav{transition:opacity .3s,transform .3s}
 #nav.pushing{opacity:0;transform:translateY(14px)}
-#mini{transform:translateY(120%);opacity:0;transition:none}
+#mini{transform:translateY(130%);opacity:0;transition:transform .34s cubic-bezier(.2,1.06,.35,1),opacity .22s ease-out}
 #mini.show{transform:none;opacity:1}
 .fly{position:fixed;z-index:40;object-fit:cover;pointer-events:none;box-shadow:0 26px 60px #000000b3}
 .row,.card,.tile,.scard,.chip,.hero{transition:transform .12s cubic-bezier(.2,0,0,1),background .12s,opacity .12s}
