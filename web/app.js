@@ -194,11 +194,12 @@ async function loadShelf(sh) {
 const pages = {};
 pages.home = async function () {
   const myTab = tab;
-  let h = '<h1>DJ Hwaity</h1>';
+  let h = '';
   const recent = []; const seen = new Set(); for (const t of hist.slice().reverse()) { if (!seen.has(t.id)) { seen.add(t.id); recent.push(t); } if (recent.length >= 15) break; }
   const most = Object.values(stats.by).sort((a, b) => b.n - a.n).slice(0, 15).map(x => x.t);
   if (!recent.length && most[0]) { recent.push(most[0]); }
-  if (recent[0]) { const k = keep(recent); h += `<div class="hhero"><img src="${esc(img(recent[0].art))}"><div class="hdim"></div><div class="htext"><span class="onrep">On repeat</span><b>${esc(recent[0].title)}</b><button data-a="play" data-k="${k}" data-i="0">${ic('play')} Play</button></div></div>`; }
+  if (recent[0]) { const k = keep(recent); h += `<div class="hhero"><div class="hbrand">DJ Hwaity</div><img src="${esc(img(recent[0].art))}"><div class="hdim"></div><div class="htext"><span class="onrep">On repeat</span><b>${esc(recent[0].title)}</b><button data-a="play" data-k="${k}" data-i="0">${ic('play')} Play</button></div></div>`; }
+  if (!recent[0]) h += '<h1>DJ Hwaity</h1>';
   h += '<div class="chips"><div class="chip" data-a="gacha">' + ic('dice') + ' Surprise me</div><div class="chip" data-a="trend">Trending (Audius)</div></div>';
   if (recent.length) h += '<h2>Recently played</h2><div class="hrow">' + recent.slice(0, 8).map((t, i) => `<div class="tile" data-a="play" data-k="${keep(recent)}" data-i="${i}"><img src="${esc(img(t.art))}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div>`).join('') + '</div>';
   if (most.length > 2) h += '<h2>Most played</h2>' + songList(most.slice(0, 5));
