@@ -349,6 +349,7 @@ function closePlayer() {
 let sheetV = 0, sheetDrag = null;
 function applySheet(v) {
   sheetV = v;
+  const full = $('#full');
   const peek = $('#full .peek');
   if (!peek) return;
   const hidden = Math.max(0, window.innerHeight * 0.46 - 84);
@@ -357,6 +358,7 @@ function applySheet(v) {
   if (cr) cr.style.transform = 'scale(' + (1 - 0.06 * v) + ')';
   const dim = $('#full .dim');
   if (dim) dim.style.opacity = String(1 - 0.35 * v);
+  full.classList.toggle('sheetopen', v > 0.5);
 }
 function wireSheet() {
   const peek = $('#full .peek');
@@ -698,6 +700,8 @@ function applyState(s) {
   if (!s.err) lastErr = '';
   const sym = ic(playing ? 'pause' : 'play'); if (sym !== lastSym) { lastSym = sym; $('#mpp').innerHTML = sym; $('#pp').innerHTML = sym; }
   const d = durMs || 1; $('#mprog i').style.width = (posMs / d * 100) + '%';
+  const pk = $('#pkline');
+  if (pk) { let line = ''; const nw = posMs / 1000 + lyrOff; if (lyrics.length) { for (let i = 0; i < lyrics.length; i++) { if (lyrics[i].t <= nw) line = lyrics[i].x; else break; } if (!line) line = lyrics[0].x; } pk.textContent = line || 'Lyrics'; }
   if (!seeking) { $('#seek').value = posMs / d * 1000; $('#seek').style.setProperty('--p', (posMs / d * 100) + '%'); $('#cur').textContent = fmt(posMs / 1000); $('#dur').textContent = fmt(d / 1000); }
   $('#fart').textContent = s.err ? 'Error: ' + s.err : (q[idx] ? q[idx].artist : (s.suba || '')) + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
   $('#fart').style.color = s.err ? '#ff6b6b' : '';

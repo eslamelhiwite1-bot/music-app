@@ -131,7 +131,11 @@ input.q:focus{border-color:#2a3550}
 #full .ctl #pp{width:auto;height:auto;border-radius:0;background:none;color:#fff}
 #full .ctl #pp svg{width:62px;height:62px;fill:#fff}
 #full .peek{position:absolute;left:0;right:0;bottom:0;z-index:4;background:#141414f2;box-shadow:0 -18px 50px #00000099;backdrop-filter:blur(24px);border-radius:24px 24px 0 0;padding:12px 24px 18px;height:46vh;overflow:hidden;display:flex;flex-direction:column;will-change:transform;transform:translateY(calc(46vh - 84px))}
-#full .pkacts{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:8px}
+#full .pkline{font-size:15px;font-weight:700;letter-spacing:-.015em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 0;min-height:20px}
+#full .pkacts{display:none;justify-content:space-between;align-items:center;gap:4px;margin-bottom:8px}
+#full.sheetopen .pkline{display:none}
+#full.sheetopen .pkacts{display:flex}
+#full .lt{display:none!important}
 #full .pkacts button{background:none;border:0;color:#ffffffa6;font-size:10px;letter-spacing:.03em;display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px}
 #full .pkacts button svg{width:18px;height:18px}
 #full .pkacts button b{display:flex;font-weight:400}
