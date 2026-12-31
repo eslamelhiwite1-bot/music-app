@@ -6,6 +6,8 @@
 var djVm = null, djFns = null, djSig = null, djMinter = null;
 
 function djLog(m) { try { DJBridge.log(String(m)); } catch (e) { } }
+window.onerror = function (m, u, l) { djLog('js error: ' + m + ' @' + l); };
+try { djLog('page ready ' + (typeof DJBridge)); } catch (e) { }
 
 function djLoadScript(url) {
   return new Promise(function (res, rej) {
@@ -30,7 +32,9 @@ function djBytesToB64u(bytes) {
 }
 
 async function djRun(challengeB64, visitorData) {
+  djLog('run start');
   var ch = JSON.parse(new TextDecoder().decode(djB64ToBytes(challengeB64)));
+  djLog('challenge parsed');
   var bg = ch.bgChallenge || ch.challenge || ch;
   var inline = bg.interpreterJavascript && bg.interpreterJavascript.privateDoNotAccessOrElseSafeScriptWrappedValue;
   if (inline) {
@@ -40,19 +44,24 @@ async function djRun(challengeB64, visitorData) {
     if (!raw) throw new Error('challenge has no interpreter');
     var u = String(raw);
     if (u.indexOf('//') === 0) u = 'https:' + u;
+    djLog('loading interpreter');
     await djLoadScript(u);
+    djLog('interpreter loaded');
   }
   djVm = window[bg.globalName];
   if (!djVm || typeof djVm.a !== 'function') throw new Error('botguard vm missing');
+  djLog('vm ready');
   djFns = null;
   djVm.a(bg.program, function (a) { djFns = a; }, true, undefined, function () { }, [[], []]);
   var t0 = Date.now();
   while (!djFns && Date.now() - t0 < 20000) await new Promise(function (r) { setTimeout(r, 50); });
   if (!djFns) throw new Error('snapshot function never arrived');
+  djLog('snapshot fn ready');
   var sig = [];
   var resp = await new Promise(function (res, rej) {
     try { djFns(res, [visitorData, null, sig, false]); } catch (e) { rej(e); }
   });
+  djLog('snapshot done len ' + String(resp).length);
   if (!sig.length || typeof sig[0] !== 'function') throw new Error('no minter factory');
   djSig = sig[0];
   djMinter = null;
@@ -60,6 +69,7 @@ async function djRun(challengeB64, visitorData) {
 }
 
 async function djMint(integrityToken, identifier) {
+  djLog('mint start');
   if (!djSig) throw new Error('run first');
   if (!djMinter) {
     var m = djSig(integrityToken);
