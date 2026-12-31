@@ -87,7 +87,7 @@ async function djMintCore(integrityToken, identifier) {
   djLog('mint start');
   if (!djSig) throw new Error('run first');
   if (!djMinter) {
-    var m = djSig(integrityToken);
+    var m = djSig(djB64ToBytes(integrityToken));
     djMinter = (m && typeof m.then === 'function') ? await m : m;
   }
   if (typeof djMinter !== 'function') throw new Error('minter not created');
