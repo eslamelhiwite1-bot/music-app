@@ -75,8 +75,8 @@ input.q:focus{border-color:#2a3550}
 .seg div.on{background:var(--card);border-color:var(--line);color:var(--tx);font-weight:600}
 
 /* ---------- mini player ---------- */
-#mini{position:fixed;left:10px;right:10px;bottom:64px;background:#101521;border:1px solid var(--line);border-radius:14px;display:none;align-items:center;gap:12px;padding:9px;z-index:5;overflow:hidden}
-#mini img{width:42px;height:42px;border-radius:9px;object-fit:cover}
+#mini{position:fixed;left:8px;right:8px;bottom:64px;background:#0f0f0f;border:1px solid #1e1e1e;border-radius:12px;display:none;align-items:center;gap:12px;padding:8px;z-index:5;overflow:hidden}
+#mini img{width:48px;height:48px;border-radius:6px;object-fit:cover}
 #mini .t{flex:1;min-width:0}
 #mini button{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:none;border:0;color:var(--tx);padding:0}
 #mini button svg{width:24px;height:24px}
@@ -91,32 +91,32 @@ input.q:focus{border-color:#2a3550}
 #nav span svg{width:22px;height:22px}
 
 /* ---------- full player ---------- */
-#full{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 0%,#141a26 0%,#07080d 62%);z-index:10;display:none;flex-direction:column;padding:14px 22px 20px}
+#full{position:fixed;inset:0;background:#000;z-index:10;display:none;flex-direction:column;padding:14px 32px 20px}
 #full .tb{display:flex;justify-content:space-between;align-items:center;color:var(--mu)}
 #full .tb span{display:flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:50%}
 #full .tb span svg{width:26px;height:26px}
-#art{width:100%;max-width:min(340px,42vh);aspect-ratio:1;border-radius:16px;margin:10px auto;display:block;object-fit:cover;box-shadow:0 30px 70px #000a}
+#art{width:100%;max-width:min(300px,40vh);aspect-ratio:1;border-radius:12px;margin:16px auto;display:block;object-fit:cover;box-shadow:0 24px 60px #000c}
 #lyr{flex:1;overflow-y:auto;text-align:center;font-size:19px;line-height:1.75;color:#ffffff45;display:none;margin:8px 0;scrollbar-width:none}
 #lyr p{margin:8px 0;transition:.2s}
 #lyr p.cur{color:#fff;font-weight:600;font-size:21px}
 .lt{display:none;justify-content:center;gap:8px;font-size:11.5px;color:var(--mu);margin-bottom:6px}
 .lt span{background:var(--card);border:1px solid var(--line);padding:5px 11px;border-radius:999px}
-#ftitle{font-size:19px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+#ftitle{font-size:22px;font-weight:600;letter-spacing:-.01em;color:#e0e0e0;display:flex;align-items:center;gap:6px}
 #ftitle span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #flike{display:flex}
 #flike svg{width:24px;height:24px}
-#fart{color:var(--mu);font-size:13px;margin:4px 0 10px}
+#fart{color:#b0b0b0;font-size:14px;margin:5px 0 14px}
 input[type=range]{width:100%;accent-color:var(--tx);height:2px}
-.times{display:flex;justify-content:space-between;color:var(--mu);font-size:11.5px;margin-top:-4px}
-.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:0 4px}
+.times{display:flex;justify-content:space-between;color:#b0b0b0;font-size:11px;margin-top:-2px}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:0 2px}
 .ctl button{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:none;border:0;color:var(--tx);padding:0}
 .ctl button svg{width:28px;height:28px}
 .ctl #shuf,.ctl #rep{color:var(--mu)}
 .ctl #shuf svg,.ctl #rep svg{width:22px;height:22px}
-.ctl #pp{width:70px;height:70px;background:var(--tx);color:#07080d}
-.ctl #pp svg{width:32px;height:32px}
-.tools{display:flex;justify-content:space-between;margin-top:16px;padding:0 6px}
-.tools button{background:none;border:0;color:var(--mu);font-size:10.5px;letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ctl #pp{width:64px;height:64px;background:#e0e0e0;color:#000}
+.ctl #pp svg{width:30px;height:30px}
+.tools{display:flex;justify-content:space-between;margin-top:20px;padding:0 4px}
+.tools button{background:none;border:0;color:#b0b0b0;font-size:11px;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;gap:7px}
 .tools button b{display:flex;font-weight:400}
 .tools button b svg{width:22px;height:22px}
 .tools .on{color:var(--tx)}
