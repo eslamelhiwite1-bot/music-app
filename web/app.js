@@ -312,7 +312,7 @@ const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-m
 
 // the player: the cover flies out of whatever opened it while the page behind dims and steps back
 function openPlayer(fromEl) {
-  const full = $('#full'), art = $('#bgc');
+  const full = $('#full'), art = $('#bg');
   if (!full || full.style.display === 'flex') return;
   const src = fromEl && fromEl.getBoundingClientRect ? fromEl.getBoundingClientRect() : null;
   full.style.display = 'flex';
@@ -353,7 +353,7 @@ function applySheet(v) {
   if (!peek) return;
   const hidden = Math.max(0, window.innerHeight * 0.46 - 84);
   peek.style.transform = 'translateY(' + (1 - v) * hidden + 'px)';
-  const cr = $('#bgc');
+  const cr = $('#bg');
   if (cr) cr.style.transform = 'scale(' + (1 - 0.06 * v) + ')';
   const dim = $('#full .dim');
   if (dim) dim.style.opacity = String(1 - 0.35 * v);
