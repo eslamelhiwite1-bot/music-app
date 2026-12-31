@@ -197,9 +197,9 @@ pages.home = async function () {
   let h = '<h1>DJ Hwaity</h1>';
   const recent = []; const seen = new Set(); for (const t of hist.slice().reverse()) { if (!seen.has(t.id)) { seen.add(t.id); recent.push(t); } if (recent.length >= 15) break; }
   const most = Object.values(stats.by).sort((a, b) => b.n - a.n).slice(0, 15).map(x => x.t);
-  if (recent[0]) { const k = keep(recent); h += `<div class="hero"><img src="${esc(img(recent[0].art))}"><div><b>Jump back in</b><div style="color:var(--mu);font-size:13px">${esc(recent[0].title)} · ${esc(recent[0].artist)}</div><button data-a="play" data-k="${k}" data-i="0">Play</button></div></div>`; }
+  if (recent[0]) { const k = keep(recent); h += `<div class="hhero"><img src="${esc(img(recent[0].art))}"><div class="hdim"></div><div class="htext"><span class="onrep">On repeat</span><b>${esc(recent[0].title)}</b><button data-a="play" data-k="${k}" data-i="0">${ic('play')} Play</button></div></div>`; }
   h += '<div class="chips"><div class="chip" data-a="gacha">' + ic('dice') + ' Surprise me</div><div class="chip" data-a="trend">Trending (Audius)</div></div>';
-  if (recent.length) h += '<h2>Recently played</h2>' + songList(recent.slice(0, 6));
+  if (recent.length) h += '<h2>Recently played</h2><div class="hrow">' + recent.slice(0, 8).map((t, i) => `<div class="tile" data-a="play" data-k="${keep(recent)}" data-i="${i}"><img src="${esc(img(t.art))}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div>`).join('') + '</div>';
   if (most.length > 2) h += '<h2>Most played</h2>' + songList(most.slice(0, 5));
   h += '<div id="shelves"></div>';
   view.innerHTML = h;
@@ -441,7 +441,7 @@ function onTrack(t) {
   curId = t.id; lyrics = []; lyrIdx = -1; lyrOff = 0; srcTag = '';
   $('#mini').style.display = 'flex';
   $('#mimg').src = img(t.art); $('#mtt').textContent = t.title; $('#mta').textContent = t.artist;
-  $('#art').src = t.art || ''; $('#ftitle span').textContent = t.title; $('#fart').textContent = t.artist; $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t));
+  $('#art').src = t.art || ''; $('#bg').src = img(t.art); $('#fcodec').textContent = t.src || ''; $('#fcodec').style.display = t.src ? '' : 'none'; $('#ftitle span').textContent = t.title; $('#fart').textContent = t.artist; $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t));
   hist.push({ id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full, ts: Date.now() }); if (hist.length > 500) hist.shift(); store.set('hist', hist);
   const st = stats.by[t.id] || (stats.by[t.id] = { n: 0, ms: 0, t: { id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full } }); st.n++;
   store.set('stats', stats); fetchLyrics(t); updDl();
@@ -451,7 +451,7 @@ let lastSave = 0, lastErr = '', lastSym = '', lastSub = '';
 function applyState(s) {
   playing = s.playing; posMs = s.pos; durMs = s.dur || (q[idx] ? q[idx].dur * 1000 : 0);
   if (s.idx >= 0 && s.idx !== idx && q[s.idx]) { idx = s.idx; onTrack(q[idx]); }
-  if (s.src !== srcTag) { srcTag = s.src || ''; if (srcTag === '30s') toast('Only a 30-second preview is available for this one.', 5000); }
+  if (s.src !== srcTag) { srcTag = s.src || ''; $('#fcodec').textContent = srcTag; $('#fcodec').style.display = srcTag ? '' : 'none'; if (srcTag === '30s') toast('Only a 30-second preview is available for this one.', 5000); }
   const subKey = (s.sub || '') + '|' + (s.suba || '');
   if (subKey !== lastSub) {
     lastSub = subKey;
