@@ -654,7 +654,7 @@ function trackMenu(t) {
   sheet(t.title, `<a class="act" data-a="pnext" data-k="${k}">Play next</a><a class="act" data-a="qadd" data-k="${k}">Add to queue</a><a class="act" data-a="addpl" data-k="${k}">Add to playlist</a><a class="act" data-a="dl1" data-k="${k}">${dls[t.id] ? 'Remove download' : 'Download for offline'}</a>`);
 }
 // ---------- player ----------
-let q = [], idx = -1, shuffle = false, repeat = 0, curId = '', lyrics = [], lyrIdx = -1, lyrCands = [], lyrCi = 0, lyrOff = 0, showLyr = false, playing = false, posMs = 0, durMs = 0, srcTag = '';
+let q = [], idx = -1, shuffle = false, repeat = 0, curId = '', curArtist = '', lyrics = [], lyrIdx = -1, lyrCands = [], lyrCi = 0, lyrOff = 0, showLyr = false, playing = false, posMs = 0, durMs = 0, srcTag = '';
 function play(tracks, i) {
   q = tracks.slice(); idx = i; sendQueue(true); if (NAT) onTrack(q[idx]);
 }
@@ -663,7 +663,7 @@ function sendQueue(autoplay) {
   else { const t = q[idx]; if (!t.url) { toast('Playback needs the Android app'); return; } A.src = t.url; A.play().catch(() => { }); onTrack(t); }
 }
 function onTrack(t) {
-  curId = t.id; lyrics = []; lyrIdx = -1; lyrOff = 0; srcTag = '';
+  curId = t.id; curArtist = t.artist || ''; lyrics = []; lyrIdx = -1; lyrOff = 0; srcTag = '';
   showMini(true);
   $('#mimg').src = img(t.art); $('#mtt').textContent = cleanTitle(t.title, t.artist); $('#mta').textContent = cleanArtist(t.artist);
   $('#art').src = t.art || ''; $('#bg').src = img(t.art); $('#bgc').src = img(t.art); $('#fcodec').textContent = t.src || ''; $('#fcodec').style.display = t.src ? '' : 'none'; $('#ftitle span').textContent = cleanTitle(t.title, t.artist); $('#fart').textContent = t.artist; $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t));
@@ -681,7 +681,7 @@ function applyState(s) {
   if (subKey !== lastSub) {
     lastSub = subKey;
     if (s.sub) {
-      const _up = cleanArtist(s.suba || ''), _own = (q[idx] && q[idx].artist) || '';
+      const _up = cleanArtist(s.suba || ''), _own = ((q[idx] && q[idx].artist) || curArtist || '');
       let _t = cleanTitle(s.sub, _up);
       if (_t === String(s.sub).trim()) _t = cleanTitle(s.sub, _own);
       const _a = _own || _up;
