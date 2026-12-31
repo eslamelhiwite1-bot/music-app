@@ -163,7 +163,12 @@ const view = $('#view');
 function go(fn, title) { stack.push({ fn, title, y: view.scrollTop }); fn(); view.scrollTop = 0; }
 function back() { if (stack.length > 1) { stack.pop(); const s = stack[stack.length - 1]; s.fn(); view.scrollTop = s.y || 0; return true; } return false; }
 const topb = (title) => `<div class="top"><span class="back" data-a="back">${ic('back')}</span><h1>${esc(title)}</h1></div>`;
-function setTab(t) { tab = t; document.querySelectorAll('#nav div').forEach(d => d.classList.toggle('on', d.dataset.v === t)); stack = []; go(pages[t]); }
+function setTab(t) {
+  tab = t; document.querySelectorAll('#nav div').forEach(d => d.classList.toggle('on', d.dataset.v === t)); stack = [];
+  if (reduced()) { go(pages[t]); return; }
+  view.style.transition = 'opacity .12s linear'; view.style.opacity = '0';
+  setTimeout(() => { go(pages[t]); view.style.transition = 'opacity .34s cubic-bezier(.3,0,.1,1)'; view.style.opacity = '1'; }, 110);
+}
 document.querySelectorAll('#nav div').forEach(d => d.onclick = () => { if (d.dataset.v === tab && stack.length > 1) { stack = []; go(pages[tab]); } else if (d.dataset.v === tab) view.scrollTo(0, 0); else setTab(d.dataset.v); });
 // ---------- shelves ----------
 const SHELVES = [
@@ -190,6 +195,119 @@ async function loadShelf(sh) {
   const fin = out.slice(0, 18); if (fin.length) { try { localStorage.setItem('shelf:' + sh.t, JSON.stringify({ at: Date.now(), items: fin })); } catch (e) { } }
   return shelfCache[sh.t] = fin;
 }
+
+// ---------- motion: Mochy ui/motion curves (seconds, bounce) ----------
+const MC = { sheets:[0.42,0.05], player:[0.46,0], pages:[0.40,0.05], bars:[0.38,0.05], tabs:[0.40,0.08], taps:[0.30,0.12] };
+const mSpring = (t, sec, b) => {
+  const w = 2 * Math.PI / sec;
+  if (b < 0.02) return 1 - (1 + w * t) * Math.exp(-w * t);
+  const z = 1 - b, wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + z * w / wd * Math.sin(wd * t));
+};
+const mSettle = (sec, b) => { const w = 2 * Math.PI / sec; return b < 0.02 ? 9.24 / w : -Math.log(0.001) / ((1 - b) * w); };
+const mAnimate = (kind, onStep, onEnd, capMs) => {
+  const sec = MC[kind][0], b = MC[kind][1], t0 = performance.now();
+  const dur = Math.min(mSettle(sec, b) * 1000, capMs || 1e9);
+  const step = now => {
+    const t = Math.min(now - t0, dur);
+    onStep(mSpring(t / 1000, sec, b));
+    if (t < dur) requestAnimationFrame(step); else if (onEnd) onEnd();
+  };
+  requestAnimationFrame(step);
+};
+const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// the player: the cover flies out of whatever opened it while the page behind dims and steps back
+function openPlayer(fromEl) {
+  const full = $('#full'), art = $('#bgc');
+  if (!full || full.style.display === 'flex') return;
+  const src = fromEl && fromEl.getBoundingClientRect ? fromEl.getBoundingClientRect() : null;
+  full.style.display = 'flex';
+  wireSheet();
+  view.classList.add('pushing');
+  $('#nav').classList.add('pushing');
+  if (reduced() || !src || !src.width || !art.src) return;
+  const dst = art.getBoundingClientRect();
+  const fly = document.createElement('img');
+  fly.src = art.src; fly.className = 'fly';
+  fly.style.cssText = 'left:' + src.left + 'px;top:' + src.top + 'px;width:' + src.width + 'px;height:' + src.height + 'px;border-radius:' + (src.width > 90 ? 18 : 10) + 'px';
+  document.body.appendChild(fly);
+  art.style.opacity = '0';
+  mAnimate('player', v => {
+    const w = src.width + (dst.width - src.width) * v;
+    fly.style.width = w + 'px'; fly.style.height = w + 'px';
+    fly.style.left = (src.left + (dst.left - src.left) * v) + 'px';
+    fly.style.top = (src.top + (dst.top - src.top) * v) + 'px';
+    fly.style.borderRadius = (18 + 4 * v) + 'px';
+    fly.style.opacity = String(Math.max(0, 1 - v * v * v));
+    art.style.opacity = String(Math.min(1, Math.max(0, v * 1.4 - 0.4)));
+  }, () => { fly.remove(); art.style.opacity = '1'; }, 430);
+}
+function closePlayer() {
+  const full = $('#full');
+  if (!full) return;
+  full.style.display = 'none';
+  view.classList.remove('pushing');
+  $('#nav').classList.remove('pushing');
+}
+
+// the bottom sheet: follows the finger, then springs to the nearest detent
+let sheetV = 0, sheetDrag = null;
+function applySheet(v) {
+  sheetV = v;
+  const peek = $('#full .peek');
+  if (!peek) return;
+  const h = peek.offsetHeight || 1, hidden = Math.max(0, h - 96);
+  peek.style.transform = 'translateY(' + (1 - v) * hidden + 'px)';
+  const cr = $('#bgc');
+  if (cr) cr.style.transform = 'scale(' + (1 - 0.13 * v) + ') translateY(' + (-10 * v) + 'px)';
+  const dim = $('#full .dim');
+  if (dim) dim.style.opacity = String(1 - 0.35 * v);
+}
+function wireSheet() {
+  const peek = $('#full .peek');
+  if (!peek || peek.dataset.wired) return;
+  peek.dataset.wired = '1';
+  applySheet(sheetV);
+  peek.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    sheetDrag = { y: e.clientY, v0: sheetV };
+    try { peek.setPointerCapture(e.pointerId); } catch (err) { }
+  });
+  peek.addEventListener('pointermove', e => {
+    if (!sheetDrag) return;
+    const h = Math.max(1, peek.offsetHeight - 96);
+    applySheet(Math.max(0, Math.min(1, sheetDrag.v0 + (sheetDrag.y - e.clientY) / h)));
+  });
+  const land = () => {
+    if (!sheetDrag) return;
+    const target = sheetV > 0.35 ? 1 : 0, from = sheetV;
+    sheetDrag = null;
+    if (reduced()) { applySheet(target); return; }
+    mAnimate('sheets', v => applySheet(from + (target - from) * v));
+  };
+  peek.addEventListener('pointerup', land);
+  peek.addEventListener('pointercancel', land);
+}
+
+// the mini player slides up over the tab bar and leaves the same way
+function showMini(on) {
+  const m = $('#mini');
+  if (!m) return;
+  if (on) {
+    if (m.style.display === 'flex') return;
+    m.style.display = 'flex'; m.classList.add('in');
+    if (reduced()) { m.classList.add('show'); return; }
+    mAnimate('bars', v => { m.style.transform = 'translateY(' + (1 - v) * 120 + '%)'; m.style.opacity = String(Math.min(1, v * 1.6)); },
+      () => { m.style.transform = ''; m.style.opacity = ''; m.classList.add('show'); });
+  } else {
+    m.classList.remove('show');
+    if (reduced()) { m.style.display = 'none'; return; }
+    mAnimate('bars', v => { m.style.transform = 'translateY(' + v * 120 + '%)'; m.style.opacity = String(Math.max(0, 1 - v * 1.4)); },
+      () => { m.style.display = 'none'; m.style.transform = ''; m.style.opacity = ''; });
+  }
+}
+
 // ---------- pages ----------
 const pages = {};
 pages.home = async function () {
@@ -454,7 +572,7 @@ function sendQueue(autoplay) {
 }
 function onTrack(t) {
   curId = t.id; lyrics = []; lyrIdx = -1; lyrOff = 0; srcTag = '';
-  $('#mini').style.display = 'flex';
+  showMini(true);
   $('#mimg').src = img(t.art); $('#mtt').textContent = t.title; $('#mta').textContent = t.artist;
   $('#art').src = t.art || ''; $('#bg').src = img(t.art); $('#bgc').src = img(t.art); $('#fcodec').textContent = t.src || ''; $('#fcodec').style.display = t.src ? '' : 'none'; $('#ftitle span').textContent = t.title; $('#fart').textContent = t.artist; $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t));
   hist.push({ id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full, ts: Date.now() }); if (hist.length > 500) hist.shift(); store.set('hist', hist);
@@ -494,14 +612,14 @@ $('#pp').onclick = tgl; $('#mpp').onclick = e => { e.stopPropagation(); tgl(); }
 $('#next').onclick = () => NAT && NAT.next(); $('#mnext').onclick = e => { e.stopPropagation(); NAT && NAT.next(); }; $('#prev').onclick = () => NAT && NAT.prev();
 $('#shuf').onclick = () => { shuffle = !shuffle; $('#shuf').style.color = shuffle ? 'var(--ac)' : ''; NAT && NAT.setShuffle(shuffle); };
 $('#rep').onclick = () => { repeat = (repeat + 1) % 3; $('#rep').style.color = repeat ? 'var(--ac)' : ''; $('#rep').innerHTML = ic(repeat === 2 ? 'repeat1' : 'repeat'); NAT && NAT.setRepeat(repeat); };
-$('#mini').onclick = () => { $('#full').style.display = 'flex'; };
-$('#close').onclick = () => { $('#full').style.display = 'none'; };
+$('#mini').onclick = () => { wireSheet(); openPlayer($('#mimg')); };
+$('#close').onclick = () => { closePlayer(); };
 $('#flike').onclick = () => { const t = q[idx]; if (!t) return; toggleFav(t); $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t)); };
 $('#fmenu').onclick = () => { if (q[idx]) trackMenu(q[idx]); };
 $('#blyr').onclick = () => { showLyr = !showLyr; $('#lyr').style.display = showLyr ? 'block' : 'none'; $('#lt').style.display = showLyr ? 'flex' : 'none'; $('#art').style.display = showLyr ? 'none' : 'block'; $('#blyr').classList.toggle('on', showLyr); };
 $('#bq').onclick = () => sheet('Queue (' + q.length + ')', q.map((t, i) => `<div class="row ${i === idx ? 'cur' : ''}" data-a="qjump" data-i="${i}"><img src="${esc(img(t.art))}" style="width:40px;height:40px"><div class="t"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></div>`).join(''));
 $('#bsl').onclick = () => sheet('Sleep timer', [0, 10, 20, 30, 45, 60, 90].map(m => `<a class="act" data-a="sleep" data-m="${m}">${m ? m + ' minutes' : 'Off'}</a>`).join(''));
-$('#bst').onclick = () => { $('#full').style.display = 'none'; go(pages.studio); };
+$('#bst').onclick = () => { closePlayer(); go(pages.studio); };
 $('#bdl').onclick = () => { if (q[idx]) toggleDl(q[idx]); };
 // ---------- favorites, playlists, downloads ----------
 function toggleFav(t) { favs = isFav(t) ? favs.filter(x => x.id !== t.id) : favs.concat([{ id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full }]); store.set('favs', favs); }
@@ -588,7 +706,7 @@ $('#sheet').addEventListener('click', e => {
   else if (a === 'pladd') { lists[+d.i].tracks.push(reg[d.k][0]); store.set('lists', lists); closeSheet(); toast('Added'); }
   else if (a === 'plnew') { const n = prompt('Playlist name'); if (n) { lists.push({ name: n, tracks: [reg[d.k][0]] }); store.set('lists', lists); closeSheet(); toast('Created'); } }
 });
-window.hwBack = () => { if ($('#sheet').style.display === 'flex') { closeSheet(); return 1; } if ($('#full').style.display === 'flex') { $('#full').style.display = 'none'; return 1; } return back() ? 1 : 0; };
+window.hwBack = () => { if ($('#sheet').style.display === 'flex') { closeSheet(); return 1; } if ($('#full').style.display === 'flex') { closePlayer(); return 1; } return back() ? 1 : 0; };
 applyLook(); pushProviders();
 (function () {
   const set = (sel, n) => { const e = $(sel); if (e) e.innerHTML = ic(n); };
