@@ -157,8 +157,16 @@ public class Resolver {
     static String[] youtubeWeb(String vid) {
         webConfig();
         if (webCV.length() == 0 || webVD.length() == 0) { Log.add("YT WEB: no config"); return null; }
+        String[] r = webTry(vid, vid);
+        if (r != null) return r;
+        Log.add("YT WEB: retrying with a session-bound token");
+        return webTry(vid, webVD);
+    }
+
+    /** One WEB player attempt with a poToken bound to `bind` (a video id, or the visitor data for a session token). */
+    static String[] webTry(String vid, String bind) {
         String pot = "";
-        try { if (appCtx != null) pot = BotGuard.get(appCtx, webVD, vid); } catch (Throwable e) { Log.add("YT WEB: token error " + e); }
+        try { if (appCtx != null) pot = BotGuard.get(appCtx, webVD, bind); } catch (Throwable e) { Log.add("YT WEB: token error " + e); }
         if (pot.length() == 0) { Log.add("YT WEB: no poToken"); return null; }
         try {
             String body = "{\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"" + webCV
@@ -173,7 +181,7 @@ public class Resolver {
             Pick p = pickAudio(d);
             if (p.url.length() == 0) {
                 JSONObject ps = d.optJSONObject("playabilityStatus");
-                Log.add("YT WEB no stream: " + (ps == null ? "none" : ps.optString("status") + " " + ps.optString("reason")));
+                Log.add("YT WEB no stream: " + (ps == null ? "none" : ps.optString("status") + " " + ps.optString("reason")) + " (bind " + (bind.equals(webVD) ? "session" : "video") + ", pot " + pot.length() + ")");
                 return null;
             }
             String u = p.url;
