@@ -82,30 +82,46 @@ function pickTop(items, q) {
   return best || items[0];
 }
 const dedupe = arr => { const s = new Set(); return arr.filter(x => { const k = x.id; if (s.has(k)) return false; s.add(k); return true; }); };
+// Fast pass: only what the All view shows. Videos, playlists and the extra
+// sources wait until their chip is picked, or until the fast pass comes back thin.
 async function searchAll(q) {
   const yt = S.ytm;
   const jobs = {
     sum: yt ? safe2(YTM.searchAllShelves(q), { top: null, shelves: [] }) : { top: null, shelves: [] },
-    songs: yt ? safe(YTM.search(q, 'songs')) : [], videos: yt ? safe(YTM.search(q, 'videos')) : [],
-    albums: yt ? safe(YTM.search(q, 'albums')) : [], artists: yt ? safe(YTM.search(q, 'artists')) : [], playlists: yt ? safe(YTM.search(q, 'playlists')) : [],
-    au: S.audius ? safe(srcAudius.search(q)) : [], dz: S.deezer ? safe(srcDeezer.search(q)) : [], api: S.saavn ? safe(srcApi.search(q)) : []
+    songs: yt ? safe(YTM.search(q, 'songs')) : [],
+    albums: yt ? safe(YTM.search(q, 'albums')) : [],
+    artists: yt ? safe(YTM.search(q, 'artists')) : [],
+    au: S.audius ? safe(srcAudius.search(q)) : []
   };
   const r = {}; for (const k in jobs) r[k] = await jobs[k];
   const fromSum = [].concat(...r.sum.shelves.map(x => x.items));
   const songItems = dedupe(r.songs.filter(x => x.kind === 'song').concat(fromSum.filter(x => x.kind === 'song')));
-  const videoItems = dedupe(r.videos.filter(x => x.kind === 'song'));
   const albums = dedupe(r.albums.filter(x => x.kind === 'album').concat(fromSum.filter(x => x.kind === 'album')));
   const artists = dedupe(r.artists.filter(x => x.kind === 'artist').concat(fromSum.filter(x => x.kind === 'artist')));
-  const playlists = dedupe(r.playlists.filter(x => x.kind === 'playlist').concat(fromSum.filter(x => x.kind === 'playlist')));
   const pool = [].concat(r.sum.top ? [r.sum.top] : [], artists.slice(0, 3), songItems.slice(0, 10), albums.slice(0, 3));
   const top = pickTop(pool, q);
-  const songs = songItems.map(YTM.toTrack), videos = videoItems.map(YTM.toTrack);
+  const songs = songItems.map(YTM.toTrack);
   const more = [];
   if (songs.length < 6) {
     const seen = new Set(songs.map(t => norm(t.title) + '|' + norm(t.artist)));
-    for (const t of [].concat(r.api, r.au, r.dz)) { const k = norm(t.title) + '|' + norm(t.artist); if (!seen.has(k)) { seen.add(k); more.push(t); } }
+    for (const t of r.au) { const k = norm(t.title) + '|' + norm(t.artist); if (!seen.has(k)) { seen.add(k); more.push(t); } }
   }
-  return { top, songs, videos, albums, artists, playlists, more };
+  return { top, songs, videos: [], albums, artists, playlists: [], more };
+}
+async function searchExtra(q) {
+  const yt = S.ytm;
+  const jobs = {
+    videos: yt ? safe(YTM.search(q, 'videos')) : [],
+    playlists: yt ? safe(YTM.search(q, 'playlists')) : [],
+    dz: S.deezer ? safe(srcDeezer.search(q)) : [],
+    api: S.saavn ? safe(srcApi.search(q)) : []
+  };
+  const r = {}; for (const k in jobs) r[k] = await jobs[k];
+  return {
+    videos: dedupe(r.videos.filter(x => x.kind === 'song')).map(YTM.toTrack),
+    playlists: dedupe(r.playlists.filter(x => x.kind === 'playlist')),
+    more: [].concat(r.api, r.dz)
+  };
 }
 async function safe2(p, d) { try { return await p; } catch (e) { return d; } }
 const RECENTQ = () => { try { return JSON.parse(localStorage.getItem('recentq') || '[]'); } catch (e) { return []; } };
@@ -143,7 +159,7 @@ const shelfCache = {};
 async function loadShelf(sh) {
   if (shelfCache[sh.t]) return shelfCache[sh.t];
   try { const c = JSON.parse(localStorage.getItem('shelf:' + sh.t) || 'null'); if (c && Date.now() - c.at < 12 * 3600e3 && c.items.length) return shelfCache[sh.t] = c.items; } catch (e) { }
-  const rs = await Promise.all(sh.q.map(x => safe(YTM.search(x, 'albums'))));
+  const rs = await Promise.all(sh.q.slice(0, 3).map(x => safe(YTM.search(x, 'albums'))));
   const seen = new Set(), out = [];
   for (let i = 0; i < 3; i++) for (const r of rs) { const a = r.filter(z => z.kind === 'album')[i]; if (a && !seen.has(a.id)) { seen.add(a.id); out.push(a); } }
   const fin = out.slice(0, 18); if (fin.length) { try { localStorage.setItem('shelf:' + sh.t, JSON.stringify({ at: Date.now(), items: fin })); } catch (e) { } }
@@ -157,16 +173,27 @@ pages.home = async function () {
   const recent = []; const seen = new Set(); for (const t of hist.slice().reverse()) { if (!seen.has(t.id)) { seen.add(t.id); recent.push(t); } if (recent.length >= 15) break; }
   const most = Object.values(stats.by).sort((a, b) => b.n - a.n).slice(0, 15).map(x => x.t);
   if (recent[0]) { const k = keep(recent); h += `<div class="hero"><img src="${esc(img(recent[0].art))}"><div><b>Jump back in</b><div style="color:var(--mu);font-size:13px">${esc(recent[0].title)} · ${esc(recent[0].artist)}</div><button data-a="play" data-k="${k}" data-i="0">Play</button></div></div>`; }
-  h += '<div class="chips"><div class="chip" data-a="gacha">🎲 Surprise me</div><div class="chip" data-a="trend">Trending (Audius)</div></div>';
+  h += '<div class="chips"><div class="chip" data-a="gacha">' + ic('dice') + ' Surprise me</div><div class="chip" data-a="trend">Trending (Audius)</div></div>';
   if (recent.length) h += '<h2>Recently played</h2>' + songList(recent.slice(0, 6));
   if (most.length > 2) h += '<h2>Most played</h2>' + songList(most.slice(0, 5));
   h += '<div id="shelves"></div>';
   view.innerHTML = h;
   const box = $('#shelves');
+  const pend = [];
   for (const sh of SHELVES) {
-    const ph = document.createElement('div'); ph.innerHTML = `<h2>${esc(sh.t)}</h2><div class="msg">Loading…</div>`; box.appendChild(ph);
-    loadShelf(sh).then(items => { if (tab !== myTab) return; ph.innerHTML = items.length ? carousel(sh.t, items) : ''; });
+    const ph = document.createElement('div'); ph.innerHTML = `<h2>${esc(sh.t)}</h2><div class="msg">Loading…</div>`; box.appendChild(ph); pend.push([ph, sh]);
   }
+  const fill = p => {
+    const ph = p[0], sh = p[1];
+    if (ph.dataset.done) return; ph.dataset.done = '1';
+    loadShelf(sh).then(items => { if (tab !== myTab) return; ph.innerHTML = items.length ? carousel(sh.t, items) : ''; });
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => {
+      for (const e of es) if (e.isIntersecting) { const hit = pend.find(p => p[0] === e.target); if (hit) { io.unobserve(e.target); fill(hit); } }
+    }, { root: view, rootMargin: '500px' });
+    pend.forEach(p => io.observe(p[0]));
+  } else pend.slice(0, 3).forEach(fill);
 };
 const MOODS = ['Egyptian rap', 'Egyptian hip hop', 'Mahraganat', 'Arabic pop', 'Khaleeji', 'Arabic classics', 'Spanish pop', 'Reggaeton', 'English hits', 'US hip hop', 'Rock', 'Chill', 'Workout', 'Focus', 'Sleep', 'Party', '60s hits', '70s hits', '80s hits', '90s hits', '2000s hits', '2010s hits', '2020s hits', 'Hindi', 'K-pop', 'Japanese', 'French', 'Turkish', 'Italian', 'German', 'Portuguese', 'Persian', 'Russian', 'Quran recitation'];
 let sq = '', stype = 'all', sugTimer = 0;
@@ -186,20 +213,32 @@ let sSeq = 0, sCache = {};
 async function runSearch() {
   if (!sq) return; const my = ++sSeq; const res = $('#res'); res.innerHTML = '<div class="msg">Searching…</div>';
   const r = sCache[sq] || (sCache[sq] = await searchAll(sq)); if (my !== sSeq || !$('#res')) return;
+  let extra = null;
+  if (stype === 'videos' || stype === 'playlists') {
+    extra = sCache['x:' + sq] || (sCache['x:' + sq] = await searchExtra(sq));
+    if (my !== sSeq || !$('#res')) return;
+  }
   let h = '';
   if (stype === 'all' && r.top) { const t = r.top; h += `<h2>Top result</h2><div class="hero"><img src="${esc(img(t.art))}" style="${t.kind === 'artist' ? 'border-radius:50%' : ''}"><div><b>${esc(t.title)}</b><div style="color:var(--mu);font-size:13px">${esc([t.type, t.sub].filter(Boolean).join(' · '))}</div>` + (t.kind === 'song' ? `<button data-a="play" data-k="${keep([YTM.toTrack(t)])}" data-i="0">Play</button>` : `<button data-a="open" data-kind="${t.kind}" data-id="${esc(t.id)}" data-art="${esc(t.art)}" data-t="${esc(t.title)}">Open</button>`) + '</div></div>'; }
   if (stype === 'all') {
     h += '<h2>Songs</h2>' + songList(r.songs.slice(0, 10));
     h += carousel('Artists', r.artists.slice(0, 10)) + carousel('Albums', r.albums.slice(0, 10)) + carousel('Playlists', r.playlists.slice(0, 10));
-    if (r.videos.length) h += '<h2>Videos</h2>' + songList(r.videos.slice(0, 6));
     if (r.more.length) h += '<h2>More sources</h2>' + songList(r.more);
   } else if (stype === 'songs') h += songList(r.songs.concat(r.more));
-  else if (stype === 'videos') h += songList(r.videos);
+  else if (stype === 'videos') h += songList((extra && extra.videos) || []);
   else if (stype === 'albums') h += carousel('Albums', r.albums);
   else if (stype === 'artists') h += carousel('Artists', r.artists);
-  else if (stype === 'playlists') h += carousel('Playlists', r.playlists);
-  if (!r.songs.length && !r.more.length && !r.albums.length && !r.artists.length) h = '<div class="msg">No results. Check the connection or Settings > Sources.</div>';
+  else if (stype === 'playlists') h += carousel('Playlists', (extra && extra.playlists) || []);
+  if (!r.songs.length && !r.more.length && !r.albums.length && !r.artists.length && !(extra && (extra.videos.length || extra.playlists.length))) h = '<div class="msg">No results. Check the connection or Settings > Sources.</div>';
   res.innerHTML = h;
+  if (stype === 'all' && r.songs.length < 6) {
+    searchExtra(sq).then(x => {
+      if (my !== sSeq || !$('#res') || !x.more.length) return;
+      const box = document.createElement('div');
+      box.innerHTML = '<h2>More sources</h2>' + songList(x.more);
+      $('#res').appendChild(box);
+    });
+  }
 }
 pages.lib = function () {
   const sub = store.get('libtab', 'fav');
