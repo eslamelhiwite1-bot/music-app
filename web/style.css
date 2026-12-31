@@ -109,20 +109,22 @@ input.q:focus{border-color:#2a3550}
 #full .circ{width:40px;height:40px;border-radius:50%;background:#ffffff1f;border:0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;padding:0}
 #full .circ svg{width:20px;height:20px}
 #full .pbody{position:relative;z-index:3;margin-top:auto;padding:0 26px}
-#full .crisp{display:flex;justify-content:center;margin-bottom:26px}
-#full .crisp img{width:66vw;max-width:300px;aspect-ratio:1;object-fit:cover;border-radius:22px;box-shadow:0 26px 60px #000000b3}
+#full .crisp{display:flex;justify-content:center;margin-bottom:20px}
+#full .crisp img{width:56vw;max-width:250px;aspect-ratio:1;object-fit:cover;border-radius:22px;box-shadow:0 26px 60px #000000b3}
+#full .artrow{display:flex;align-items:center;gap:10px;margin-top:6px}
+#full .artrow #fart{margin-top:0;flex:0 1 auto}
 #full .prow{display:flex;align-items:flex-end;gap:10px}
 #full .pmeta{flex:1;min-width:0}
 #full .ptl{display:flex;align-items:center;gap:8px;min-width:0}
-#full #ftitle{font-size:27px;font-weight:800;letter-spacing:-.035em;color:#fff;display:flex;align-items:center;min-width:0}
-#full #ftitle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#full #ftitle{font-size:27px;font-weight:800;letter-spacing:-.035em;color:#fff;display:block;min-width:0}
+#full #ftitle span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
 #full #fcodec{font-style:normal;flex:none;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#ffffffcc;border:1px solid #ffffff59;border-radius:999px;padding:3px 7px}
 #full #fart{color:#ffffffa6;font-size:14.5px;font-weight:500;letter-spacing:-.01em;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #full .pbtns{display:flex;gap:8px;flex:none}
 #full #flike{display:flex}
 #full input[type=range]{margin-top:18px}
 #full .times{display:flex;justify-content:space-between;color:#ffffffb3;font-size:12px;margin-top:6px}
-#full .ctl{display:flex;justify-content:center;align-items:center;gap:56px;margin:14px 0 18px}
+#full .ctl{display:flex;justify-content:center;align-items:center;gap:56px;margin:12px 0 14px}
 #full .ctl button{display:flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;padding:0}
 #full .ctl button svg{width:44px;height:44px}
 #full .ctl #pp{width:64px;height:64px;border-radius:50%;background:#ffffff;color:#000}
@@ -132,7 +134,7 @@ input.q:focus{border-color:#2a3550}
 #full .pkacts button{background:none;border:0;color:#ffffffa6;font-size:10px;letter-spacing:.03em;display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px}
 #full .pkacts button svg{width:18px;height:18px}
 #full .pkacts button b{display:flex;font-weight:400}
-#full #lyr{text-align:left;font-size:15px;line-height:1.5;color:#ffffff8c;max-height:54px;overflow-y:auto;margin:0;flex:0 1 auto;min-height:0}
+#full #lyr{text-align:left;font-size:15px;line-height:1.5;color:#ffffff8c;max-height:46px;overflow-y:auto;margin:0;flex:0 1 auto;min-height:0}
 #full #lyr p{margin:2px 0}
 #full #lyr p.cur{color:#fff;font-weight:600;font-size:15px}
 #full .lt{justify-content:flex-start;margin-bottom:6px}
