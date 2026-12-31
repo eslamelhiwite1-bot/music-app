@@ -152,7 +152,7 @@ async function safe2(p, d) { try { return await p; } catch (e) { return d; } }
 const RECENTQ = () => { try { return JSON.parse(localStorage.getItem('recentq') || '[]'); } catch (e) { return []; } };
 const addRecentQ = q => { const l = RECENTQ().filter(x => x !== q); l.unshift(q); localStorage.setItem('recentq', JSON.stringify(l.slice(0, 12))); };
 // ---------- rendering ----------
-const dlBadge = t => dls[t.id] ? '<span class="badge">offline</span>' : (t.full === false ? '<span class="badge">30s</span>' : '');
+const dlBadge = t => dls[t.id] ? '<span class="dlok">' + ic('check') + '</span>' : (dlProg[t.id] != null ? '<span class="dlspin"></span>' : (t.full === false ? '<span class="badge">30s</span>' : ''));
 function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" src="${esc(img(t.art))}"><div class="t"><b>${esc(t.title)}${dlBadge(t)}</b><span>${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${ic(isFav(t) ? 'heart' : 'heart0')}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">${ic('more')}</button></div>`; }
 const songList = (tracks) => { const k = keep(tracks); return tracks.length ? tracks.map((t, i) => songRow(t, k, i)).join('') : '<div class="msg">Nothing here yet</div>'; };
 function card(x) { const rd = x.kind === 'artist' ? 'rd' : ''; return `<div class="card ${rd}" data-a="open" data-kind="${x.kind}" data-id="${esc(x.id)}" data-art="${esc(x.art)}" data-t="${esc(x.title)}"><img loading="lazy" src="${esc(img(x.art))}"><b>${esc(x.title)}</b><span>${esc(x.sub || '')}</span></div>`; }
@@ -462,7 +462,7 @@ function applyState(s) {
   if (!s.err) lastErr = '';
   const sym = ic(playing ? 'pause' : 'play'); if (sym !== lastSym) { lastSym = sym; $('#mpp').innerHTML = sym; $('#pp').innerHTML = sym; }
   const d = durMs || 1; $('#mprog i').style.width = (posMs / d * 100) + '%';
-  if (!seeking) { $('#seek').value = posMs / d * 1000; $('#cur').textContent = fmt(posMs / 1000); $('#dur').textContent = fmt(d / 1000); }
+  if (!seeking) { $('#seek').value = posMs / d * 1000; $('#seek').style.setProperty('--p', (posMs / d * 100) + '%'); $('#cur').textContent = fmt(posMs / 1000); $('#dur').textContent = fmt(d / 1000); }
   $('#fart').textContent = s.err ? 'Error: ' + s.err : (q[idx] ? q[idx].artist : (s.suba || '')) + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
   $('#fart').style.color = s.err ? '#ff6b6b' : '';
   $('#bslt').textContent = s.sleep ? Math.ceil(s.sleep / 60) + 'm' : 'Sleep';
@@ -472,7 +472,7 @@ function applyState(s) {
 if (NAT) setInterval(() => { try { applyState(JSON.parse(NAT.state())); } catch (e) { } }, 400);
 else { A.ontimeupdate = () => applyState({ playing: !A.paused, pos: A.currentTime * 1000, dur: (A.duration || 0) * 1000, idx, src: '' }); A.onplay = A.onpause = A.ontimeupdate; A.onended = () => { if (idx + 1 < q.length) { idx++; sendQueue(true); } }; }
 let seeking = false;
-$('#seek').oninput = () => { seeking = true; $('#cur').textContent = fmt($('#seek').value / 1000 * durMs / 1000); };
+$('#seek').oninput = () => { seeking = true; $('#seek').style.setProperty('--p', ($('#seek').value / 10) + '%'); $('#cur').textContent = fmt($('#seek').value / 1000 * durMs / 1000); };
 $('#seek').onchange = () => { const ms = $('#seek').value / 1000 * durMs; if (NAT) NAT.seek(ms | 0); else A.currentTime = ms / 1000; seeking = false; };
 const tgl = () => NAT ? (lastErr ? NAT.retry() : NAT.toggle()) : (A.paused ? A.play() : A.pause());
 $('#pp').onclick = tgl; $('#mpp').onclick = e => { e.stopPropagation(); tgl(); };
@@ -501,7 +501,8 @@ function toggleDl(t) {
 }
 function updDl() {
   const t = q[idx]; if (!t) return; const p = dlProg[t.id];
-  $('#bdlt').textContent = dls[t.id] ? 'Saved' : (p != null ? p + '%' : 'Save'); $('#bdli').innerHTML = ic(dls[t.id] ? 'check' : 'download'); $('#bdl').classList.toggle('on', !!dls[t.id]);
+  $('#bdli').innerHTML = p != null && !dls[t.id] ? '<span class="ring" style="--v:' + p + '%"></span>' : ic(dls[t.id] ? 'check' : 'download');
+  $('#bdlt').textContent = dls[t.id] ? 'Saved' : (p != null ? p + '%' : 'Save'); $('#bdl').classList.toggle('on', !!dls[t.id]);
 }
 if (NAT) { refreshDls(); setInterval(() => { try { const p = JSON.parse(NAT.dlProgress()); const was = Object.keys(dlProg).length; dlProg = p; if (was && !Object.keys(p).length) { refreshDls(); if (tab === 'lib') pages.lib(); } updDl(); } catch (e) { } }, 1000); }
 // ---------- lyrics ----------
