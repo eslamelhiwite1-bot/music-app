@@ -609,7 +609,13 @@ function applyState(s) {
   const subKey = (s.sub || '') + '|' + (s.suba || '');
   if (subKey !== lastSub) {
     lastSub = subKey;
-    if (s.sub) { const _a = cleanArtist(s.suba || (q[idx] && q[idx].artist) || ''); $('#ftitle span').textContent = cleanTitle(s.sub, _a); $('#mtt').textContent = cleanTitle(s.sub, _a); $('#mta').textContent = (_a ? _a + ' · ' : '') + 'Audius'; }
+    if (s.sub) {
+      const _up = cleanArtist(s.suba || ''), _own = (q[idx] && q[idx].artist) || '';
+      let _t = cleanTitle(s.sub, _up);
+      if (_t === String(s.sub).trim()) _t = cleanTitle(s.sub, _own);
+      const _a = _own || _up;
+      $('#ftitle span').textContent = _t; $('#mtt').textContent = _t; $('#mta').textContent = (_a ? _a + ' · ' : '') + 'Audius';
+    }
     else if (q[idx]) { $('#ftitle span').textContent = cleanTitle(q[idx].title, q[idx].artist); $('#mtt').textContent = q[idx].title; $('#mta').textContent = q[idx].artist; }
   }
   if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); }
