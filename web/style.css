@@ -136,7 +136,9 @@ input[type=range]{width:100%;accent-color:var(--tx);height:2px}
 .set input[type=text],.set input[type=number]{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);margin-top:8px;font-size:14px}
 .set small{color:var(--mu);display:block;margin-top:8px;line-height:1.5;font-size:12px}
 .sw{justify-content:space-between}
-.sw input{width:44px;height:24px;accent-color:var(--tx)}
+.sw input{-webkit-appearance:none;appearance:none;width:24px;height:24px;flex:0 0 auto;margin:0 2px 0 0;border-radius:7px;border:1.5px solid var(--line);background:transparent;position:relative;transition:border-color .15s}
+.sw input:checked{border-color:var(--ac)}
+.sw input:checked::after{content:"";position:absolute;left:7.5px;top:3px;width:6px;height:11px;border-right:2px solid var(--ac);border-bottom:2px solid var(--ac);transform:rotate(40deg)}
 .sl{padding:8px var(--gap)}
 .sl label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu)}
 .bar{height:4px;border-radius:2px;background:var(--card2);margin:6px 0}
