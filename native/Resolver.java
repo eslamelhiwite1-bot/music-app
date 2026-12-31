@@ -271,6 +271,7 @@ public class Resolver {
     static Res newpipe(String vid) {
         Res r = new Res();
         if (vid == null || vid.length() < 5) return r;
+        if (android.os.Build.VERSION.SDK_INT < 33) { Log.add("NewPipe skipped: needs Android 13 (API 33), this device is API " + android.os.Build.VERSION.SDK_INT); return r; }
         try {
             java.util.List<String> urls = Np.audioUrls(vid);
             Log.add("NewPipe listed " + urls.size() + " audio streams");
