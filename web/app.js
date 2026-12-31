@@ -271,17 +271,18 @@ function wireSheet() {
   applySheet(sheetV);
   peek.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
-    sheetDrag = { y: e.clientY, v0: sheetV };
+    sheetDrag = { y: e.clientY, v0: sheetV, moved: 0 };
     try { peek.setPointerCapture(e.pointerId); } catch (err) { }
   });
   peek.addEventListener('pointermove', e => {
     if (!sheetDrag) return;
     const h = Math.max(1, peek.offsetHeight - 96);
+    sheetDrag.moved = Math.max(sheetDrag.moved, Math.abs(sheetDrag.y - e.clientY));
     applySheet(Math.max(0, Math.min(1, sheetDrag.v0 + (sheetDrag.y - e.clientY) / h)));
   });
   const land = () => {
     if (!sheetDrag) return;
-    const target = sheetV > 0.35 ? 1 : 0, from = sheetV;
+    const target = sheetDrag.moved < 8 ? (sheetV > 0.5 ? 0 : 1) : (sheetV > 0.35 ? 1 : 0), from = sheetV;
     sheetDrag = null;
     if (reduced()) { applySheet(target); return; }
     mAnimate('sheets', v => applySheet(from + (target - from) * v));
@@ -391,7 +392,8 @@ pages.lib = function () {
   const tabs = [['all', 'All'], ['fav', 'Favorites'], ['dl', 'Downloads'], ['pl', 'Playlists'], ['hist', 'History']];
   const uniq = {}; for (const t of [].concat(favs, hist, Object.values(dls).map(d => d.t))) if (t && t.id) uniq[t.id] = t;
   const all = Object.values(uniq);
-  const counts = {}; for (const t of all) { const s = t.src || 'YouTube'; counts[s] = (counts[s] || 0) + 1; }
+  const NAME = { YT: 'YouTube', '30s': 'Deezer', API: 'Custom source', Audius: 'Audius', YouTube: 'YouTube' };
+  const counts = {}; for (const t of all) { const s = NAME[t.src || 'YouTube'] || (t.src || 'YouTube'); counts[s] = (counts[s] || 0) + 1; }
   const match = t => !q || ((t.title || '') + ' ' + (t.artist || '')).toLowerCase().includes(q);
   let h = '<h1>Library</h1><input class="q" id="libq" placeholder="Search your library" value="' + esc(store.get('libq', '')) + '">';
   h += '<div class="chips">' + tabs.map(([k, n]) => `<div class="chip ${k === sub ? 'on' : ''}" data-a="libtab" data-t="${k}">${n}</div>`).join('') + '</div>';
@@ -420,7 +422,7 @@ pages.log = function () {
   const ord = (S.order || ['yt', 'audius', 'deezer']).join(' > ');
   const cl = S.clients || CLIENT_DEFAULT;
   view.innerHTML = topb('Log') + '<div class="chips"><div class="chip" data-a="logref">Refresh</div><div class="chip" data-a="logclr">Clear</div></div>' +
-    '<div class="set"><b>Source order</b><small>Providers: ' + esc(ord) + '<br>YouTube clients: ' + esc(cl) + '<br>Deezer gives 30-second previews, never a full song.</small></div><h3>Playback</h3><textarea readonly style="width:100%;height:46vh;background:#0f1220;color:#cfd6ff;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(nat || '(empty)') + '</textarea><h3>App</h3><textarea readonly style="width:100%;height:18vh;background:#0f1220;color:#cfd6ff;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(web || '(empty)') + '</textarea>';
+    '<div class="set"><b>Source order</b><small>Providers: ' + esc(ord) + '<br>YouTube clients: ' + esc(cl) + '<br>Deezer gives 30-second previews, never a full song.</small></div><h3>Playback</h3><textarea readonly style="width:100%;height:46vh;background:#141414;color:#cfd0d4;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(nat || '(empty)') + '</textarea><h3>App</h3><textarea readonly style="width:100%;height:18vh;background:#141414;color:#cfd0d4;border:0;border-radius:10px;padding:8px;font-size:11px">' + esc(web || '(empty)') + '</textarea>';
 };
 pages.stats = function () {
   const by = Object.values(stats.by); const art = {};
