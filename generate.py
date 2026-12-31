@@ -12,7 +12,7 @@ w("android/app/build.gradle", f"""plugins {{ id 'com.android.application' }}
 android {{
   namespace '{PKG}'
   compileSdk 34
-  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 3; versionName '1.1' }}
+  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 4; versionName '1.2' }}
   compileOptions {{ sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }}
   packaging {{ resources {{ excludes += ['META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.kotlin_module', 'META-INF/io.netty.versions.properties'] }} }}
 }}
@@ -27,6 +27,18 @@ jd = f"android/app/src/main/java/{PKG.replace('.','/')}/"
 os.makedirs(jd, exist_ok=True)
 for f in glob.glob("native/*.java"):
     shutil.copy(f, jd)
+# launcher icon: adaptive icon, dark background with the accent note
+w("android/app/src/main/res/values/colors.xml",
+  '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#0B0E17</color></resources>\n')
+w("android/app/src/main/res/drawable/ic_launcher_foreground.xml", open("native/ic_launcher_foreground.xml").read())
+ICON = ('<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '  <background android:drawable="@color/ic_launcher_background"/>\n'
+        '  <foreground android:drawable="@drawable/ic_launcher_foreground"/>\n'
+        '</adaptive-icon>\n')
+w("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", ICON)
+w("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml", ICON)
+
 ad = "android/app/src/main/assets/"
 os.makedirs(ad, exist_ok=True)
 for f in ["index.html", "style.css", "ytm.js", "app.js"]:
