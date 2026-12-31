@@ -5,6 +5,8 @@ import android.app.Activity;
 import android.util.Base64;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -12,6 +14,7 @@ import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
@@ -82,15 +85,23 @@ public class BotGuard {
                 s.setBlockNetworkLoads(false);
                 w.setAlpha(0f);
                 w.addJavascriptInterface(new Bridge(), "DJBridge");
+                final byte[] page = ("<!doctype html><html><head><meta charset=\"utf-8\"><title>bg</title></head><body><script>"
+                        + js + "</script></body></html>").getBytes();
                 w.setWebViewClient(new WebViewClient() {
+                    @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                        try {
+                            if (req.getUrl().toString().startsWith(BASE + "djminter")) {
+                                return new WebResourceResponse("text/html", "UTF-8", new ByteArrayInputStream(page));
+                            }
+                        } catch (Throwable e) { Log.add("BotGuard: intercept failed " + e); }
+                        return null;
+                    }
                     @Override public void onPageFinished(WebView view, String url) {
                         loaded = true;
-                        Log.add("BotGuard: page loaded");
+                        Log.add("BotGuard: page loaded " + url);
                     }
                 });
-                String html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>bg</title></head><body><script>"
-                        + js + "</script></body></html>";
-                w.loadDataWithBaseURL(BASE, html, "text/html", "UTF-8", null);
+                w.loadUrl(BASE + "djminter");
                 a.addContentView(w, new ViewGroup.LayoutParams(1, 1));
                 wv = w;
                 Log.add("BotGuard: webview created");
