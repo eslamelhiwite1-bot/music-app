@@ -43,4 +43,4 @@ ad = "android/app/src/main/assets/"
 os.makedirs(ad, exist_ok=True)
 for f in ["index.html", "style.css", "ytm.js", "app.js"]:
     shutil.copy("web/" + f, ad + f)
-shutil.copy("native/po_token.html", ad + "po_token.html")
+shutil.copy("native/po_token.js", ad + "po_token.js")
