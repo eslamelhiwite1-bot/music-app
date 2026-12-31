@@ -53,11 +53,8 @@ public class BotGuard {
     static String get(Activity a, String visitorData) {
         if (visitorData == null || visitorData.length() == 0) return "";
         if (token.length() > 0 && visitorData.equals(lastVisitor) && System.currentTimeMillis() - tokenAt < 3 * 3600 * 1000L) return token;
-        if (wv == null) init(a);
-        long t0 = System.currentTimeMillis();
-        while (wv == null && System.currentTimeMillis() - t0 < 8000) { try { Thread.sleep(100); } catch (Exception e) { } }
-        if (wv == null) { Log.add("BotGuard: webview never started"); return ""; }
-        try { Thread.sleep(1200); } catch (Exception e) { }
+        init(a);
+        try { Thread.sleep(800); } catch (Exception e) { }
         try {
             String body = "{\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"" + Resolver.webCV()
                     + "\",\"hl\":\"en\",\"gl\":\"EG\",\"visitorData\":\"" + visitorData + "\"}},\"engagementType\":\"ENGAGEMENT_TYPE_UNBOUND\"}";
