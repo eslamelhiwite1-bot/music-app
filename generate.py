@@ -12,12 +12,17 @@ w("android/app/build.gradle", f"""plugins {{ id 'com.android.application' }}
 android {{
   namespace '{PKG}'
   compileSdk 34
-  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 44; versionName '1.3.39' }}
+  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 45; versionName '1.3.40' }}
   compileOptions {{ sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }}
   packaging {{ resources {{ excludes += ['META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.kotlin_module', 'META-INF/io.netty.versions.properties'] }} }}
 }}
 dependencies {{
   implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.25.2'
+  implementation 'androidx.media3:media3-exoplayer:1.4.1'
+  implementation 'androidx.media3:media3-datasource:1.4.1'
+  implementation 'androidx.media3:media3-database:1.4.1'
+  implementation 'androidx.media3:media3-session:1.4.1'
+  implementation 'androidx.media3:media3-ui:1.4.1'
   coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }}
 """)
