@@ -223,7 +223,7 @@ public class PlayerService extends Service {
         if (t == null) return;
         if (cIdx != idx) { resumeTries = 0; resumeAt = 0; }
         cIdx = idx;
-        prepared = false; buffering = true; cBuffering = true; cPos = 0; cDur = 0; cSrc = ""; cErr = "";
+        prepared = false; buffering = true; cBuffering = true; cPos = 0; cDur = 0; cSrc = ""; cErr = ""; cSub = ""; cSubA = "";
         final int tok = ++loadToken;
         loadArt(t.optString("art"));
         updateAll();
@@ -244,7 +244,7 @@ public class PlayerService extends Service {
                     updateAll();
                     return;
                 }
-                cSrc = r.src;
+                cSrc = r.src; cSub = r.sub; cSubA = r.subA;
                 startSource(r.url, r.ua, tok);
                 h.postDelayed(new Runnable() { public void run() {
                     if (tok == loadToken && !prepared && buffering) {
@@ -552,7 +552,8 @@ public class PlayerService extends Service {
         if (s == null) return "{\"playing\":false,\"pos\":0,\"dur\":0,\"idx\":-1}";
         long left = s.sleepAt > 0 ? Math.max(0, (s.sleepAt - System.currentTimeMillis()) / 1000) : 0;
         return "{\"playing\":" + s.cPlaying + ",\"pos\":" + s.cPos + ",\"dur\":" + s.cDur + ",\"idx\":" + s.cIdx
-                + ",\"buf\":" + s.cBuffering + ",\"sleep\":" + left + ",\"src\":\"" + s.cSrc + "\",\"err\":" + org.json.JSONObject.quote(s.cErr) + "}";
+                + ",\"buf\":" + s.cBuffering + ",\"sleep\":" + left + ",\"src\":\"" + s.cSrc + "\",\"err\":" + org.json.JSONObject.quote(s.cErr)
+                + ",\"sub\":" + org.json.JSONObject.quote(s.cSub) + ",\"suba\":" + org.json.JSONObject.quote(s.cSubA) + "}";
     }
 
     static String fxInfo() { return inst == null ? "{}" : inst.fxInfoJson(); }
