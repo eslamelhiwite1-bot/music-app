@@ -21,6 +21,7 @@ const IC = {
   back: 'M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z', dice: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 18c-.83 0-1.5-.67-1.5-1.5S6.67 15 7.5 15s1.5.67 1.5 1.5S8.33 18 7.5 18zm0-9C6.67 9 6 8.33 6 7.5S6.67 6 7.5 6 9 6.67 9 7.5 8.33 9 7.5 9zm4.5 4.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM16.5 18c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm0-9c-.83 0-1.5-.67-1.5-1.5S15.67 6 16.5 6s1.5.67 1.5 1.5S17.33 9 16.5 9z'
 };
 const ic = n => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[n] + '"/></svg>';
+document.querySelectorAll('#nav span[data-i]').forEach(s => { s.innerHTML = ic(s.dataset.i); });
 const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
 let favs = store.get('favs', []), hist = store.get('hist', []), lists = store.get('lists', []), stats = store.get('stats', { ms: 0, by: {} });
 let S = Object.assign({ audius: true, deezer: true, ytm: true, saavn: '', saver: false, accent: '#6ea8ff' }, store.get('settings', {}));
@@ -714,7 +715,29 @@ $('#pp').onclick = tgl; $('#mpp').onclick = e => { e.stopPropagation(); tgl(); }
 $('#next').onclick = () => NAT && NAT.next(); $('#mnext').onclick = e => { e.stopPropagation(); NAT && NAT.next(); }; $('#prev').onclick = () => NAT && NAT.prev();
 $('#shuf').onclick = () => { shuffle = !shuffle; $('#shuf').style.color = shuffle ? 'var(--ac)' : ''; NAT && NAT.setShuffle(shuffle); };
 $('#rep').onclick = () => { repeat = (repeat + 1) % 3; $('#rep').style.color = repeat ? 'var(--ac)' : ''; $('#rep').innerHTML = ic(repeat === 2 ? 'repeat1' : 'repeat'); NAT && NAT.setRepeat(repeat); };
-$('#mini').onclick = () => { wireSheet(); openPlayer($('#mimg')); };
+$('#mini').onclick = () => { if (miniDrag.moved) { miniDrag.moved = false; return; } wireSheet(); openPlayer($('#mimg')); };
+// swipe the docked mini player down to dismiss it
+const miniDrag = { y0: 0, dy: 0, on: false, moved: false };
+(() => {
+  const m = $('#mini');
+  m.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; miniDrag.on = true; miniDrag.y0 = e.clientY; miniDrag.dy = 0; miniDrag.moved = false; m.style.transition = 'none'; });
+  m.addEventListener('pointermove', e => {
+    if (!miniDrag.on) return;
+    miniDrag.dy = Math.max(0, e.clientY - miniDrag.y0);
+    if (miniDrag.dy > 8) miniDrag.moved = true;
+    m.style.transform = 'translateY(' + miniDrag.dy + 'px)';
+    m.style.opacity = String(Math.max(0, 1 - miniDrag.dy / 120));
+  });
+  const end = () => {
+    if (!miniDrag.on) return;
+    miniDrag.on = false;
+    m.style.transition = '';
+    if (miniDrag.dy > 42) { m.style.transform = ''; m.style.opacity = ''; showMini(false); }
+    else { m.style.transform = ''; m.style.opacity = ''; }
+  };
+  m.addEventListener('pointerup', end);
+  m.addEventListener('pointercancel', end);
+})();
 $('#close').onclick = () => { closePlayer(); };
 $('#flike').onclick = () => { const t = q[idx]; if (!t) return; toggleFav(t); $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t)); };
 $('#fmenu').onclick = () => { if (q[idx]) trackMenu(q[idx]); };
