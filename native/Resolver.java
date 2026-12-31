@@ -68,6 +68,32 @@ public class Resolver {
         return bo.toString("UTF-8");
     }
 
+    /** Same as http(), but logs the status line, content type and first bytes - for endpoints that
+     *  sometimes answer with an HTML page instead of JSON. */
+    static String httpLog(String url, String body, String ua, String[][] headers, String tag) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(8000); c.setReadTimeout(10000); c.setInstanceFollowRedirects(true);
+        c.setRequestProperty("User-Agent", ua);
+        if (headers != null) for (String[] h : headers) c.setRequestProperty(h[0], h[1]);
+        if (body != null) {
+            c.setDoOutput(true);
+            c.setRequestMethod("POST");
+            OutputStream os = c.getOutputStream();
+            os.write(body.getBytes("UTF-8"));
+            os.close();
+        }
+        int code = c.getResponseCode();
+        String ct = String.valueOf(c.getContentType());
+        InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192]; int n;
+        while (in != null && (n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        String out = bo.toString("UTF-8");
+        String head = out.substring(0, Math.min(140, out.length())).replace('\n', ' ').replace('\r', ' ');
+        Log.add(tag + " http " + code + " ct=" + ct + " len=" + out.length() + " :: " + head);
+        return out;
+    }
+
     static class Pick { String url = ""; long len = 0; }
 
     static Pick pickAudio(JSONObject d) {
