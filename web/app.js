@@ -208,12 +208,12 @@ const mSettle = (sec, b) => { const w = 2 * Math.PI / sec; return b < 0.02 ? 9.2
 const mAnimate = (kind, onStep, onEnd, capMs) => {
   const sec = MC[kind][0], b = MC[kind][1], t0 = performance.now();
   const dur = Math.min(mSettle(sec, b) * 1000, capMs || 1e9);
-  const step = now => {
-    const t = Math.min(now - t0, dur);
+  const step = () => {
+    const t = Math.min(performance.now() - t0, dur);
     onStep(mSpring(t / 1000, sec, b));
-    if (t < dur) requestAnimationFrame(step); else if (onEnd) onEnd();
+    if (t < dur) setTimeout(step, 16); else if (onEnd) onEnd();
   };
-  requestAnimationFrame(step);
+  setTimeout(step, 16);
 };
 const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -297,15 +297,12 @@ function showMini(on) {
   if (!m) return;
   if (on) {
     if (m.style.display === 'flex') return;
-    m.style.display = 'flex'; m.classList.add('in');
-    if (reduced()) { m.classList.add('show'); return; }
-    mAnimate('bars', v => { m.style.transform = 'translateY(' + (1 - v) * 120 + '%)'; m.style.opacity = String(Math.min(1, v * 1.6)); },
-      () => { m.style.transform = ''; m.style.opacity = ''; m.classList.add('show'); });
+    m.style.display = 'flex';
+    void m.offsetHeight;
+    m.classList.add('show');
   } else {
     m.classList.remove('show');
-    if (reduced()) { m.style.display = 'none'; return; }
-    mAnimate('bars', v => { m.style.transform = 'translateY(' + v * 120 + '%)'; m.style.opacity = String(Math.max(0, 1 - v * 1.4)); },
-      () => { m.style.display = 'none'; m.style.transform = ''; m.style.opacity = ''; });
+    setTimeout(() => { if (!m.classList.contains('show')) m.style.display = 'none'; }, 360);
   }
 }
 
