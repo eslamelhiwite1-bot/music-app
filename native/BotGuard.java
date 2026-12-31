@@ -13,7 +13,11 @@ import org.json.JSONObject;
  * exposes its minter on that origin.
  */
 public class BotGuard {
-    static final String IT_URL = "https://jnn-pa.googleapis.com/$rpc/google.internal.ytkids.v1.attestation.AttestationService/GenerateIT";
+    /** Google's WAA endpoint on youtube.com itself. The older jnn-pa.googleapis.com path answers 404 now. */
+    static final String IT_URL = "https://www.youtube.com/api/jnn/v1/GenerateIT";
+    static final String WAA_KEY = "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw";
+    /** BotGuard request key used by the web player. */
+    static final String REQ_KEY = "O43z0dpjhgX20SCx4KAo";
 
     static final Object lock = new Object();
     static String lastVisitor = "";
@@ -72,11 +76,22 @@ public class BotGuard {
                 while (bgResponse == null && lastErr.length() == 0 && System.currentTimeMillis() < end) lock.wait(500);
             }
             if (bgResponse == null) { Log.add("BotGuard: snapshot failed " + lastErr); return ""; }
-            String itRes = Resolver.http(IT_URL, "[" + JSONObject.quote(requestKey) + "," + JSONObject.quote(bgResponse) + "]", Resolver.UA_DESK,
-                    new String[][]{{"Content-Type", "application/json+protobuf"}, {"X-Goog-Api-Key", Resolver.webKey()}, {"Origin", "https://www.youtube.com"}});
+            String itRes = Resolver.httpLog(IT_URL, "[" + JSONObject.quote(REQ_KEY) + "," + JSONObject.quote(bgResponse) + "]", Resolver.UA_DESK,
+                    new String[][]{{"Content-Type", "application/json+protobuf"}, {"Accept", "application/json"},
+                            {"x-goog-api-key", WAA_KEY}, {"x-user-agent", "grpc-web-javascript/0.1"}}, "GenerateIT");
             JSONArray arr = new JSONArray(itRes);
-            String integrity = arr.optString(0);
-            if (integrity.length() == 0) { Log.add("BotGuard: no integrity token " + itRes.length()); return ""; }
+            String integrity = arr.isNull(0) ? "" : arr.optString(0);
+            String fallback = (arr.length() > 3 && !arr.isNull(3)) ? arr.optString(3) : "";
+            if (integrity.length() == 0) {
+                if (fallback.length() > 0) {
+                    Log.add("BotGuard: websafe token straight from GenerateIT (" + fallback.length() + " chars)");
+                    token = fallback; lastVisitor = visitorData; tokenAt = System.currentTimeMillis();
+                    return token;
+                }
+                Log.add("BotGuard: no integrity token " + itRes.length());
+                return "";
+            }
+            Log.add("BotGuard: integrity token (" + integrity.length() + " chars)");
             synchronized (lock) { potToken = null; lastErr = ""; }
             MainActivity.evalJs("window.djMint('" + b64(integrity) + "','" + b64(visitorData) + "')");
             synchronized (lock) {
