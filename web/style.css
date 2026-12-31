@@ -30,6 +30,12 @@ h3{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;c
 .t b{font-size:15px;font-weight:500;letter-spacing:-.01em}
 .t span{color:var(--mu);font-size:12.5px;margin-top:3px}
 .row.cur .t b{color:var(--ac)}
+.ring{width:22px;height:22px;border-radius:50%;background:conic-gradient(#e0e0e0 var(--v,0%),#2a2a2a 0);display:inline-block;position:relative}
+.ring::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#000}
+.dlspin{width:16px;height:16px;border:2px solid #2a2a2a;border-top-color:#e0e0e0;border-radius:50%;display:inline-block;margin-left:8px;vertical-align:-3px;animation:dspin .9s linear infinite}
+@keyframes dspin{to{transform:rotate(360deg)}}
+.dlok{display:inline-flex;align-items:center;margin-left:8px;color:#e0e0e0}
+.dlok svg{width:16px;height:16px}
 .badge{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;background:transparent;border:1px solid var(--line);color:var(--mu);padding:2px 6px;border-radius:5px;margin-left:8px;font-weight:600;vertical-align:1px}
 .ib{background:none;border:0;color:var(--mu);display:flex;align-items:center;justify-content:center;font-size:22px;padding:8px;border-radius:50%}
 .ib svg{width:20px;height:20px}
@@ -106,8 +112,12 @@ input.q:focus{border-color:#2a3550}
 #flike{display:flex}
 #flike svg{width:24px;height:24px}
 #fart{color:#b0b0b0;font-size:14px;margin:5px 0 14px}
-input[type=range]{width:100%;accent-color:var(--tx);height:2px}
-.times{display:flex;justify-content:space-between;color:#b0b0b0;font-size:11px;margin-top:-2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:999px;background:linear-gradient(to right,#e0e0e0 0,var(--p,#0%),#2a2a2a var(--p,#0%),#2a2a2a 100%);transition:height .14s ease}
+input[type=range]:active::-webkit-slider-runnable-track{height:14px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:0;height:0;border:0;background:transparent}
+.times{display:flex;justify-content:space-between;color:#b0b0b0;font-size:11px;margin-top:0}
+
 .ctl{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:0 2px}
 .ctl button{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:none;border:0;color:var(--tx);padding:0}
 .ctl button svg{width:28px;height:28px}
