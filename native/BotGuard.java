@@ -1,26 +1,17 @@
 package app.music.player;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.view.ViewGroup;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Mints YouTube poTokens with BotGuard inside a hidden WebView. */
 public class BotGuard {
-    static final String ASSET = "file:///android_asset/po_token.html";
     static final String IT_URL = "https://jnn-pa.googleapis.com/$rpc/google.internal.ytkids.v1.attestation.AttestationService/GenerateIT";
 
-    static volatile WebView wv;
+    static volatile boolean pageReady = false;
     static final Object lock = new Object();
     static String lastVisitor = "";
     static String token = "";
@@ -50,32 +41,10 @@ public class BotGuard {
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    static void init(final Activity a) {
-        if (wv != null) return;
-        new Handler(Looper.getMainLooper()).post(new Runnable() { public void run() {
-            try {
-                WebView w = new WebView(a);
-                w.setAlpha(0f);
-                WebSettings s = w.getSettings();
-                s.setJavaScriptEnabled(true);
-                s.setDomStorageEnabled(true);
-                s.setAllowFileAccess(true);
-                s.setBlockNetworkLoads(false);
-                w.addJavascriptInterface(new Bridge(), "DJBridge");
-                w.setWebViewClient(new WebViewClient());
-                w.loadUrl(ASSET);
-                a.addContentView(w, new ViewGroup.LayoutParams(1, 1));
-                wv = w;
-                Log.add("BotGuard: webview started");
-            } catch (Throwable e) { Log.add("BotGuard: init failed " + e); }
-        } });
-    }
+    static void init(Activity a) { pageReady = true; }
 
     static void eval(final String js) {
-        new Handler(Looper.getMainLooper()).post(new Runnable() { public void run() {
-            try { if (wv != null) wv.evaluateJavascript(js, null); } catch (Throwable e) { Log.add("BotGuard: eval failed " + e); }
-        } });
+        try { MainActivity.evalJs(js); } catch (Throwable e) { Log.add("BotGuard: eval failed " + e); }
     }
 
     static String b64(String s) { return Base64.encodeToString(s.getBytes(), Base64.NO_WRAP); }

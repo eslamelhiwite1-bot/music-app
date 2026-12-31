@@ -21,7 +21,17 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class MainActivity extends Activity {
+    static MainActivity live;
     WebView wv;
+
+    /** Runs JavaScript in the app page (the BotGuard minter lives there). */
+    static void evalJs(final String js) {
+        final MainActivity a = live;
+        if (a == null || a.wv == null) return;
+        a.runOnUiThread(new Runnable() { public void run() {
+            try { a.wv.evaluateJavascript(js, null); } catch (Throwable e) { Log.add("evalJs failed: " + e); }
+        } });
+    }
 
     public class Bridge {
         @JavascriptInterface public void get(final int id, final String url) {
@@ -65,6 +75,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String fxInfo() { return PlayerService.fxInfo(); }
         @JavascriptInterface public void setFx(String k, float v) { PlayerService.setFxVal(k, v); }
         @JavascriptInterface public void setProviders(String order, boolean offline) { Resolver.order = order; Resolver.offline = offline; }
+        @JavascriptInterface public void bgLog(String s) { Log.add("BotGuard: " + s); }
+        @JavascriptInterface public void bgReady(String json) { new BotGuard.Bridge().bgReady(json); }
+        @JavascriptInterface public void potReady(String json) { new BotGuard.Bridge().potReady(json); }
         @JavascriptInterface public void setClients(String csv) { if (csv != null && csv.trim().length() > 0) Resolver.clients = csv.trim(); }
         @JavascriptInterface public String clients() { return Resolver.clients; }
         @JavascriptInterface public void retry() { PlayerService.retry(); }
@@ -96,8 +109,8 @@ public class MainActivity extends Activity {
         wv.addJavascriptInterface(new Bridge(), "Native");
         wv.setWebViewClient(new WebViewClient());
         wv.setWebChromeClient(new WebChromeClient());
+        live = this;
         Resolver.setContext(this);
-        BotGuard.init(this);
         wv.loadUrl("file:///android_asset/index.html");
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
