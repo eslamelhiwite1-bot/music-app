@@ -65,6 +65,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String fxInfo() { return PlayerService.fxInfo(); }
         @JavascriptInterface public void setFx(String k, float v) { PlayerService.setFxVal(k, v); }
         @JavascriptInterface public void setProviders(String order, boolean offline) { Resolver.order = order; Resolver.offline = offline; }
+        @JavascriptInterface public void setClients(String csv) { if (csv != null && csv.trim().length() > 0) Resolver.clients = csv.trim(); }
+        @JavascriptInterface public String clients() { return Resolver.clients; }
         @JavascriptInterface public void retry() { PlayerService.retry(); }
         @JavascriptInterface public String log() { return Log.dump(); }
         @JavascriptInterface public void clearLog() { Log.clear(); }
@@ -94,6 +96,8 @@ public class MainActivity extends Activity {
         wv.addJavascriptInterface(new Bridge(), "Native");
         wv.setWebViewClient(new WebViewClient());
         wv.setWebChromeClient(new WebChromeClient());
+        Resolver.setContext(this);
+        BotGuard.init(this);
         wv.loadUrl("file:///android_asset/index.html");
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);

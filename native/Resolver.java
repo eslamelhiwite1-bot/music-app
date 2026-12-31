@@ -1,5 +1,7 @@
 package app.music.player;
 
+import android.content.Context;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -12,6 +14,34 @@ import java.net.URLEncoder;
 
 /** Finds a playable URL for a track. Order: YouTube (client chain), Audius full track, Deezer 30s preview. */
 public class Resolver {
+    static final String UA_DESK = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    static android.app.Activity appCtx;
+    static void setContext(android.app.Activity a) { appCtx = a; }
+    /** Order the resolver tries YouTube clients in. Editable from the app so a dead one can be dropped without a rebuild. */
+    static volatile String clients = "web,visionos,android_vr,ios,tv_embed";
+    static volatile String webCV = "", webVD = "", webKey = "";
+
+    static String rx(String s, String pat) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(pat).matcher(s);
+        return m.find() ? m.group(1) : "";
+    }
+
+    /** Reads the live WEB client version, visitor id and api key from YouTube's own home page. */
+    static synchronized void webConfig() {
+        if (webCV.length() > 0 && webVD.length() > 0) return;
+        try {
+            String h = http("https://www.youtube.com/", null, UA_DESK, new String[][]{{"Accept-Language", "en-US,en;q=0.9"}});
+            String cv = rx(h, "\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"");
+            String vd = rx(h, "\"VISITOR_DATA\":\"([^\"]+)\"");
+            String k = rx(h, "\"INNERTUBE_API_KEY\":\"([^\"]+)\"");
+            if (cv.length() > 0 && vd.length() > 0) { webCV = cv; webVD = vd; webKey = k; Log.add("YT WEB config " + cv); }
+            else Log.add("YT WEB: no config in home page");
+        } catch (Exception e) { Log.add("YT WEB config failed: " + e); }
+    }
+
+    static String webCV() { webConfig(); return webCV; }
+    static String webKey() { webConfig(); return webKey; }
+
     public static class Res {
         public String url = "";
         public String ua = "";
@@ -97,9 +127,45 @@ public class Resolver {
         } catch (Exception e) { return String.valueOf(e); }
     }
 
+    /** WEB client + a BotGuard poToken: the path that works when anonymous clients are refused. */
+    static String[] youtubeWeb(String vid) {
+        webConfig();
+        if (webCV.length() == 0 || webVD.length() == 0) { Log.add("YT WEB: no config"); return null; }
+        String pot = "";
+        try { if (appCtx != null) pot = BotGuard.get(appCtx, webVD); } catch (Throwable e) { Log.add("YT WEB: token error " + e); }
+        if (pot.length() == 0) { Log.add("YT WEB: no poToken"); return null; }
+        try {
+            String body = "{\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"" + webCV
+                    + "\",\"hl\":\"en\",\"gl\":\"EG\",\"visitorData\":\"" + webVD + "\"}},"
+                    + "\"videoId\":\"" + vid + "\",\"contentCheckOk\":true,\"racyCheckOk\":true,"
+                    + "\"serviceIntegrityDimensions\":{\"poToken\":\"" + pot + "\"}}";
+            String url = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false" + (webKey.length() > 0 ? "&key=" + webKey : "");
+            String out = http(url, body, UA_DESK, new String[][]{
+                    {"Content-Type", "application/json"}, {"X-Goog-Visitor-Id", webVD},
+                    {"Origin", "https://www.youtube.com"}, {"Referer", "https://www.youtube.com/"}});
+            JSONObject d = new JSONObject(out);
+            Pick p = pickAudio(d);
+            if (p.url.length() == 0) {
+                JSONObject ps = d.optJSONObject("playabilityStatus");
+                Log.add("YT WEB no stream: " + (ps == null ? "none" : ps.optString("status") + " " + ps.optString("reason")));
+                return null;
+            }
+            String u = p.url;
+            if (u.indexOf("pot=") < 0) u = u + "&pot=" + android.net.Uri.encode(pot);
+            String bad = deep(u, UA_DESK, p.len);
+            if (bad.length() > 0) { Log.add("YT WEB url cut off: " + bad); return null; }
+            Log.add("YT WEB ok (poToken, probed to the last byte)");
+            return new String[]{u, UA_DESK};
+        } catch (Exception e) { Log.add("YT WEB error: " + e); return null; }
+    }
+
     /** Resolves a YouTube audio stream that survives to the last byte. Returns {url, ua} or null. */
     static String[] ytStream(String vid) {
-        String[][] clients = new String[][]{
+        if (clients.contains("web")) {
+            String[] w = youtubeWeb(vid);
+            if (w != null) return w;
+        }
+        String[][] list = new String[][]{
             {"VISIONOS", null, VOS_UA},
             {"ANDROID_VR", "{\"context\":{\"client\":{\"clientName\":\"ANDROID_VR\",\"clientVersion\":\"1.60.19\",\"deviceMake\":\"Oculus\",\"deviceModel\":\"Quest 3\",\"androidSdkVersion\":32,\"osName\":\"Android\",\"osVersion\":\"12L\",\"hl\":\"en\"}},\"videoId\":\"%V\",\"contentCheckOk\":true,\"racyCheckOk\":true}",
              "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"},
@@ -110,7 +176,9 @@ public class Resolver {
         };
         for (int attempt = 0; attempt < 2; attempt++) {
             boolean bot = false;
-            for (String[] cl : clients) {
+            for (String[] cl : list) {
+                String tag = cl[0].toLowerCase();
+                if (!clients.contains(tag) && !(tag.equals("tv_embed") && clients.contains("tv_embed"))) { Log.add("YT " + cl[0] + " skipped (off in settings)"); continue; }
                 try {
                     String out; String[][] hd = new String[][]{{"Content-Type", "application/json"}};
                     if (cl[0].equals("VISIONOS")) {
