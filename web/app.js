@@ -685,6 +685,10 @@ function applyState(s) {
       let _t = cleanTitle(s.sub, _up);
       if (_t === String(s.sub).trim()) _t = cleanTitle(s.sub, _own);
       const _a = _own || _up;
+      // Some uploads title the stream with nothing but the artist name; the app's
+      // own track title is the real song name, so use that instead of showing it.
+      const _keys = artistKeys(_a);
+      if (!_t || _keys.has(titleKey(_t))) { const _own_t = (q[idx] && q[idx].title) || ''; if (_own_t) _t = cleanTitle(_own_t, _a); }
       $('#ftitle span').textContent = _t; $('#mtt').textContent = _t; $('#mta').textContent = (_a ? _a + ' · ' : '') + 'Audius';
     }
     else if (q[idx]) { $('#ftitle span').textContent = cleanTitle(q[idx].title, q[idx].artist); $('#mtt').textContent = cleanTitle(q[idx].title, q[idx].artist); $('#mta').textContent = cleanArtist(q[idx].artist); }
