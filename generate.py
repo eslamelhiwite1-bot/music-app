@@ -12,7 +12,7 @@ w("android/app/build.gradle", f"""plugins {{ id 'com.android.application' }}
 android {{
   namespace '{PKG}'
   compileSdk 34
-  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 15; versionName '1.3.10' }}
+  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 16; versionName '1.3.11' }}
   compileOptions {{ sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }}
   packaging {{ resources {{ excludes += ['META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.kotlin_module', 'META-INF/io.netty.versions.properties'] }} }}
 }}
@@ -31,6 +31,7 @@ for f in glob.glob("native/*.java"):
 w("android/app/src/main/res/values/colors.xml",
   '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#0B0E17</color></resources>\n')
 w("android/app/src/main/res/drawable/ic_launcher_foreground.xml", open("native/ic_launcher_foreground.xml").read())
+w("android/app/src/main/res/drawable/ic_stat_music.xml", '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="24dp" android:height="24dp"\n    android:viewportWidth="24" android:viewportHeight="24">\n  <path android:fillColor="#FFFFFFFF"\n      android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z"/>\n</vector>\n')
 ICON = ('<?xml version="1.0" encoding="utf-8"?>\n'
         '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
         '  <background android:drawable="@color/ic_launcher_background"/>\n'
