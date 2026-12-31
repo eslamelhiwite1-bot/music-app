@@ -55,8 +55,14 @@ public class BotGuard {
         try {
             String body = "{\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"" + Resolver.webCV()
                     + "\",\"hl\":\"en\",\"gl\":\"EG\",\"visitorData\":\"" + visitorData + "\"}},\"engagementType\":\"ENGAGEMENT_TYPE_UNBOUND\"}";
-            String challenge = Resolver.http("https://www.youtube.com/youtubei/v1/att/get?prettyPrint=false", body, Resolver.UA_DESK,
-                    new String[][]{{"Content-Type", "application/json"}, {"Origin", "https://www.youtube.com"}, {"Referer", "https://www.youtube.com/"}});
+            String challenge = Resolver.httpLog("https://www.youtube.com/youtubei/v1/att/get?prettyPrint=false", body, Resolver.UA_DESK,
+                    new String[][]{{"Content-Type", "application/json"}, {"X-Goog-Visitor-Id", visitorData},
+                            {"Accept-Language", "en-US,en;q=0.9"}, {"Origin", "https://www.youtube.com"},
+                            {"Referer", "https://www.youtube.com/"}}, "att/get");
+            if (challenge.startsWith("<")) {
+                Log.add("BotGuard: att/get answered with a web page, not JSON");
+                return "";
+            }
             JSONObject ch = new JSONObject(challenge);
             if (!ch.has("bgChallenge")) { Log.add("BotGuard: no challenge in reply"); return ""; }
             synchronized (lock) { bgResponse = null; lastErr = ""; }
