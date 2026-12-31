@@ -51,10 +51,15 @@ const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').repla
 const srcAudius = {
   n: t => ({ id: 'au' + t.id, title: t.title, artist: t.user.name, art: (t.artwork && (t.artwork['480x480'] || t.artwork['150x150'])) || '', dur: t.duration, url: 'https://api.audius.co/v1/tracks/' + t.id + '/stream?app_name=djhwaity', src: 'Audius', full: true }),
   search: async q => (await getJ('https://api.audius.co/v1/tracks/search?limit=15&app_name=djhwaity&query=' + encodeURIComponent(q))).data.map(srcAudius.n),
-  u: u => ({ id: 'auu' + u.id, kind: 'artist', title: u.name, sub: 'Audius', art: (u.profile_picture && (u.profile_picture['480x480'] || u.profile_picture['150x150'])) || '' }),
-  artists: async q => ((await getJ('https://api.audius.co/v1/users/search?limit=5&app_name=djhwaity&query=' + encodeURIComponent(q))).data || []).map(srcAudius.u),
-  user: async id => { const u = (await getJ('https://api.audius.co/v1/users/' + id + '?app_name=djhwaity')).data; return { id: 'auu' + u.id, name: u.name, art: (u.profile_picture && (u.profile_picture['480x480'] || u.profile_picture['150x150'])) || '' }; },
-  artistTracks: async id => ((await getJ('https://api.audius.co/v1/users/' + id + '/tracks?limit=100&app_name=djhwaity')).data || []).map(srcAudius.n),
+  // Audius has no artist accounts for this catalogue: the tracks are uploaded by
+  // many different users, so an artist page is every track whose title or uploader
+  // carries the artist's name.
+  artistTracks: async name => {
+    const raw = ((await getJ('https://api.audius.co/v1/tracks/search?limit=100&app_name=djhwaity&query=' + encodeURIComponent(name))).data || []);
+    const n = norm(name);
+    const hit = raw.filter(t => norm(t.title).indexOf(n) >= 0 || norm((t.user && t.user.name) || '').indexOf(n) >= 0);
+    return (hit.length >= 3 ? hit : raw).map(srcAudius.n);
+  },
   trending: async () => (await getJ('https://api.audius.co/v1/tracks/trending?limit=25&app_name=djhwaity')).data.map(srcAudius.n)
 };
 const srcDeezer = {
@@ -90,8 +95,19 @@ const dedupe = arr => { const s = new Set(); return arr.filter(x => { const k = 
 // sources wait until their chip is picked, or until the fast pass comes back thin.
 async function searchAll(q) {
   const yt = S.ytm;
-  const au = S.audius ? await safe(srcAudius.search(q)) : [];
-  const auArt = S.audius ? await safe(srcAudius.artists(q)) : [];
+  let au = S.audius ? await safe(srcAudius.search(q)) : [];
+  const words = swords(q), typed = words.join(' ');
+  // A title query Audius cannot answer falls back to the artist named in it:
+  // retry with the trailing words of the query, which is where the artist name sits.
+  let artName = '';
+  if (!au.length && words.length > 1) {
+    for (let i = words.length - 1; i >= 0 && !au.length; i--) {
+      const sub = words.slice(i).join(' ');
+      const t = await safe(srcAudius.search(sub));
+      if (t.length) { au = t; artName = sub; }
+    }
+  }
+  if (!artName && words.length <= 2 && au.length >= 3) artName = q.trim();
   const jobs = {
     sum: yt ? safe2(YTM.searchAllShelves(q), { top: null, shelves: [] }) : { top: null, shelves: [] },
     songs: yt ? safe(YTM.search(q, 'songs')) : [],
@@ -102,19 +118,17 @@ async function searchAll(q) {
   const fromSum = [].concat(...r.sum.shelves.map(x => x.items));
   const ytSongs = dedupe(r.songs.filter(x => x.kind === 'song').concat(fromSum.filter(x => x.kind === 'song')));
   const albums = dedupe(r.albums.filter(x => x.kind === 'album').concat(fromSum.filter(x => x.kind === 'album')));
-  const artists = dedupe(auArt.concat(r.artists.filter(x => x.kind === 'artist'), fromSum.filter(x => x.kind === 'artist')));
-  // Audius is the catalogue: when the query names an artist, that artist's tracks are the result.
-  const words = swords(q), typed = words.join(' ');
-  const bestArt = auArt.find(a => swords(a.title).join(' ') === typed)
-    || auArt.find(a => { const w = swords(a.title); return w.length && w.every(x => words.includes(x)); }) || null;
+  const artists = dedupe(r.artists.filter(x => x.kind === 'artist').concat(fromSum.filter(x => x.kind === 'artist')));
   let songs = au.slice();
-  if (bestArt && au.length < 3) {
-    const t = await safe(srcAudius.artistTracks(String(bestArt.id).replace(/^auu/, '')));
-    if (t.length) songs = t;
+  let art = null;
+  if (artName) {
+    art = { id: 'aua' + artName, kind: 'artist', title: artName, sub: 'Audius', art: (au[0] && au[0].art) || '' };
+    const full = await safe(srcAudius.artistTracks(artName));
+    if (full.length) { songs = full; art.art = full[0].art || art.art; }
   }
   songs = dedupe(songs.concat(ytSongs.map(YTM.toTrack)));
   const pool = [].concat(r.sum.top ? [r.sum.top] : [], artists.slice(0, 3), ytSongs.slice(0, 10), albums.slice(0, 3));
-  const top = bestArt || pickTop(pool, q);
+  const top = art || pickTop(pool, q);
   return { top, songs, videos: [], albums, artists, playlists: [], more: [] };
 }
 async function searchExtra(q) {
@@ -376,15 +390,14 @@ async function openAlbum(id, art, title) {
   });
 }
 async function openArtist(id, title) {
-  if (String(id).indexOf('auu') === 0) {
-    const aid = String(id).slice(3);
+  if (String(id).indexOf('aua') === 0) {
+    const name = String(id).slice(3);
     go(async () => {
       view.innerHTML = topb(title || 'Artist') + '<div class="msg">Loading…</div>';
       try {
-        const u = await srcAudius.user(aid);
-        const tracks = await srcAudius.artistTracks(aid);
+        const tracks = await srcAudius.artistTracks(name);
         const k = keep(tracks);
-        view.innerHTML = topb(u.name || title) + `<div class="hero"><img src="${esc(img(u.art))}" style="border-radius:50%"><div><b>${esc(u.name || title)}</b><div style="color:var(--mu);font-size:13px">${tracks.length} songs · Audius</div><button data-a="play" data-k="${k}" data-i="0">Play</button></div></div>` + songList(tracks);
+        view.innerHTML = topb(name) + `<div class="hero"><img src="${esc(img((tracks[0] && tracks[0].art) || ''))}" style="border-radius:50%"><div><b>${esc(name)}</b><div style="color:var(--mu);font-size:13px">${tracks.length} songs · Audius</div><button data-a="play" data-k="${k}" data-i="0">Play</button></div></div>` + songList(tracks);
       } catch (e) { view.innerHTML = topb(title || 'Artist') + '<div class="msg">Could not load this artist</div>'; }
     });
     return;
