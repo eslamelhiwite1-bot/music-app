@@ -129,7 +129,7 @@ input.q:focus{border-color:#2a3550}
 #full .ctl button svg{width:44px;height:44px}
 #full .ctl #pp{width:64px;height:64px;border-radius:50%;background:#ffffff;color:#000}
 #full .ctl #pp svg{width:30px;height:30px}
-#full .peek{position:absolute;left:0;right:0;bottom:0;z-index:4;background:#141414f2;box-shadow:0 -18px 50px #00000099;backdrop-filter:blur(24px);border-radius:24px 24px 0 0;padding:12px 24px 18px;height:46vh;overflow:hidden;display:flex;flex-direction:column;will-change:transform}
+#full .peek{position:absolute;left:0;right:0;bottom:0;z-index:4;background:#141414f2;box-shadow:0 -18px 50px #00000099;backdrop-filter:blur(24px);border-radius:24px 24px 0 0;padding:12px 24px 18px;height:46vh;overflow:hidden;display:flex;flex-direction:column;will-change:transform;transform:translateY(calc(46vh - 96px))}
 #full .pkacts{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:8px}
 #full .pkacts button{background:none;border:0;color:#ffffffa6;font-size:10px;letter-spacing:.03em;display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px}
 #full .pkacts button svg{width:18px;height:18px}

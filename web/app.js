@@ -224,6 +224,7 @@ function openPlayer(fromEl) {
   const src = fromEl && fromEl.getBoundingClientRect ? fromEl.getBoundingClientRect() : null;
   full.style.display = 'flex';
   wireSheet();
+  setTimeout(() => applySheet(sheetV), 60);
   view.classList.add('pushing');
   $('#nav').classList.add('pushing');
   if (reduced() || !src || !src.width || !art.src) return;
@@ -257,7 +258,7 @@ function applySheet(v) {
   sheetV = v;
   const peek = $('#full .peek');
   if (!peek) return;
-  const h = peek.offsetHeight || 1, hidden = Math.max(0, h - 96);
+  const hidden = Math.max(0, window.innerHeight * 0.46 - 96);
   peek.style.transform = 'translateY(' + (1 - v) * hidden + 'px)';
   const cr = $('#bgc');
   if (cr) cr.style.transform = 'scale(' + (1 - 0.13 * v) + ') translateY(' + (-10 * v) + 'px)';
@@ -276,7 +277,7 @@ function wireSheet() {
   });
   peek.addEventListener('pointermove', e => {
     if (!sheetDrag) return;
-    const h = Math.max(1, peek.offsetHeight - 96);
+    const h = Math.max(1, window.innerHeight * 0.46 - 96);
     sheetDrag.moved = Math.max(sheetDrag.moved, Math.abs(sheetDrag.y - e.clientY));
     applySheet(Math.max(0, Math.min(1, sheetDrag.v0 + (sheetDrag.y - e.clientY) / h)));
   });
