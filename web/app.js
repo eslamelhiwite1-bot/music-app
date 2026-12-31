@@ -45,11 +45,29 @@ const saveS = () => store.set('settings', S);
 document.documentElement.style.setProperty('--ac', S.accent);
 const reg = {}; let regN = 0; const keep = arr => { const k = 'l' + (++regN); reg[k] = arr; return k; };
 const isFav = t => favs.some(f => f.id === t.id);
+// Uploader names on Audius often carry a channel-style suffix ("Y.T production",
+// "X Records", "Official"). Strip the suffix when a real name is left.
+function cleanArtist(n){
+  let s=String(n||'').trim();
+  const re=/^(.*?)[\s\-–_]*\b(official|topic|vevo|productions?|records?|entertainment|studio|studios|music|channel|tv|media|group|company)\b[\s\-–_.]*$/i;
+  for(let i=0;i<3;i++){ const m=s.match(re); if(!m||!m[1]||m[1].trim().length<2) break; s=m[1].trim(); }
+  return s||String(n||'').trim();
+}
+// The track title usually repeats the artist ("Marwan Pablo - El Hob Fein");
+// the artist line already says it, so the player shows just the song name.
+function cleanTitle(t,artist){
+  const s=String(t||'').trim(), an=String(artist||'').trim();
+  if(!an) return s;
+  const m=s.match(/^(.{2,60}?)\s*[\-–|:]\s+(.+)$/);
+  if(!m) return s;
+  const norm=x=>x.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,'');
+  return norm(m[1])===norm(an)?m[2].trim():s;
+}
 const slim = t => ({ id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, url: t.url || '', vid: t.vid || '', src: t.src || '', local: (dls[t.id] && dls[t.id].path) || '' });
 const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
 // ---------- sources ----------
 const srcAudius = {
-  n: t => ({ id: 'au' + t.id, title: t.title, artist: t.user.name, art: (t.artwork && (t.artwork['480x480'] || t.artwork['150x150'])) || '', dur: t.duration, url: 'https://api.audius.co/v1/tracks/' + t.id + '/stream?app_name=djhwaity', src: 'Audius', full: true }),
+  n: t => ({ id: 'au' + t.id, title: t.title, artist: cleanArtist(t.user.name), art: (t.artwork && (t.artwork['480x480'] || t.artwork['150x150'])) || '', dur: t.duration, url: 'https://api.audius.co/v1/tracks/' + t.id + '/stream?app_name=djhwaity', src: 'Audius', full: true }),
   search: async q => (await getJ('https://api.audius.co/v1/tracks/search?limit=15&app_name=djhwaity&query=' + encodeURIComponent(q))).data.map(srcAudius.n),
   // Audius has no artist accounts for this catalogue: the tracks are uploaded by
   // many different users, so an artist page is every track whose title or uploader
@@ -574,7 +592,7 @@ function onTrack(t) {
   curId = t.id; lyrics = []; lyrIdx = -1; lyrOff = 0; srcTag = '';
   showMini(true);
   $('#mimg').src = img(t.art); $('#mtt').textContent = t.title; $('#mta').textContent = t.artist;
-  $('#art').src = t.art || ''; $('#bg').src = img(t.art); $('#bgc').src = img(t.art); $('#fcodec').textContent = t.src || ''; $('#fcodec').style.display = t.src ? '' : 'none'; $('#ftitle span').textContent = t.title; $('#fart').textContent = t.artist; $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t));
+  $('#art').src = t.art || ''; $('#bg').src = img(t.art); $('#bgc').src = img(t.art); $('#fcodec').textContent = t.src || ''; $('#fcodec').style.display = t.src ? '' : 'none'; $('#ftitle span').textContent = cleanTitle(t.title, t.artist); $('#fart').textContent = t.artist; $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t));
   hist.push({ id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full, ts: Date.now() }); if (hist.length > 500) hist.shift(); store.set('hist', hist);
   const st = stats.by[t.id] || (stats.by[t.id] = { n: 0, ms: 0, t: { id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full } }); st.n++;
   store.set('stats', stats); fetchLyrics(t); updDl();
@@ -589,7 +607,7 @@ function applyState(s) {
   if (subKey !== lastSub) {
     lastSub = subKey;
     if (s.sub) { $('#ftitle span').textContent = s.sub; $('#mtt').textContent = s.sub; $('#mta').textContent = (s.suba ? s.suba + ' · ' : '') + 'Audius'; }
-    else if (q[idx]) { $('#ftitle span').textContent = q[idx].title; $('#mtt').textContent = q[idx].title; $('#mta').textContent = q[idx].artist; }
+    else if (q[idx]) { $('#ftitle span').textContent = cleanTitle(q[idx].title, q[idx].artist); $('#mtt').textContent = q[idx].title; $('#mta').textContent = q[idx].artist; }
   }
   if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); }
   if (!s.err) lastErr = '';
