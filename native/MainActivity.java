@@ -111,6 +111,7 @@ public class MainActivity extends Activity {
         wv.setWebChromeClient(new WebChromeClient());
         live = this;
         Resolver.setContext(this);
+        BotGuard.init(this);
         wv.loadUrl("file:///android_asset/index.html");
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);

@@ -41,7 +41,7 @@ function djBytesToB64u(bytes) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-async function djRun(challengeB64, visitorData) {
+async function djRunCore(challengeB64, visitorData) {
   djLog('run start');
   var ch = JSON.parse(new TextDecoder().decode(djB64ToBytes(challengeB64)));
   djLog('challenge parsed');
@@ -72,13 +72,18 @@ async function djRun(challengeB64, visitorData) {
     try { djFns(res, [visitorData, null, sig, false]); } catch (e) { rej(e); }
   });
   djLog('snapshot done len ' + String(resp).length);
+  var ts = Date.now();
+  while ((!sig.length || typeof sig[0] !== 'function') && Date.now() - ts < 4000) {
+    await new Promise(function (r) { setTimeout(r, 100); });
+  }
+  djLog('minter slots ' + sig.length);
   if (!sig.length || typeof sig[0] !== 'function') throw new Error('no minter factory');
   djSig = sig[0];
   djMinter = null;
   return { response: resp, requestKey: bg.interpreterHash || '' };
 }
 
-async function djMint(integrityToken, identifier) {
+async function djMintCore(integrityToken, identifier) {
   djLog('mint start');
   if (!djSig) throw new Error('run first');
   if (!djMinter) {
@@ -93,7 +98,7 @@ async function djMint(integrityToken, identifier) {
 }
 
 window.djRun = function (challengeB64, visitorData) {
-  djRun(challengeB64, visitorData).then(function (r) {
+  djRunCore(challengeB64, visitorData).then(function (r) {
     djSend('bgReady', JSON.stringify({ ok: 1, response: r.response, requestKey: r.requestKey }));
   }).catch(function (e) {
     djSend('bgReady', JSON.stringify({ ok: 0, err: String(e && e.message || e) }));
@@ -102,7 +107,7 @@ window.djRun = function (challengeB64, visitorData) {
 };
 
 window.djMint = function (integrityToken, identifier) {
-  djMint(integrityToken, identifier).then(function (t) {
+  djMintCore(integrityToken, identifier).then(function (t) {
     djSend('potReady', JSON.stringify({ ok: 1, token: t }));
   }).catch(function (e) {
     djSend('potReady', JSON.stringify({ ok: 0, err: String(e && e.message || e) }));
