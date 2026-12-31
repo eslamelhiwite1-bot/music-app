@@ -410,17 +410,23 @@ function onTrack(t) {
   store.set('stats', stats); fetchLyrics(t); updDl();
   document.querySelectorAll('.row.cur').forEach(e => e.classList.remove('cur'));
 }
-let lastSave = 0, lastErr = '', lastSym = '';
+let lastSave = 0, lastErr = '', lastSym = '', lastSub = '';
 function applyState(s) {
   playing = s.playing; posMs = s.pos; durMs = s.dur || (q[idx] ? q[idx].dur * 1000 : 0);
   if (s.idx >= 0 && s.idx !== idx && q[s.idx]) { idx = s.idx; onTrack(q[idx]); }
   if (s.src !== srcTag) { srcTag = s.src || ''; if (srcTag === 'Audius' || srcTag === '30s') toast('YouTube failed, playing from ' + srcTag + '. See More > Log.', 5000); }
+  const subKey = (s.sub || '') + '|' + (s.suba || '');
+  if (subKey !== lastSub) {
+    lastSub = subKey;
+    if (s.sub) { $('#ftitle span').textContent = s.sub; $('#mtt').textContent = s.sub; $('#mta').textContent = (s.suba ? s.suba + ' · ' : '') + 'Audius'; }
+    else if (q[idx]) { $('#ftitle span').textContent = q[idx].title; $('#mtt').textContent = q[idx].title; $('#mta').textContent = q[idx].artist; }
+  }
   if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); }
   if (!s.err) lastErr = '';
   const sym = ic(playing ? 'pause' : 'play'); if (sym !== lastSym) { lastSym = sym; $('#mpp').innerHTML = sym; $('#pp').innerHTML = sym; }
   const d = durMs || 1; $('#mprog i').style.width = (posMs / d * 100) + '%';
   if (!seeking) { $('#seek').value = posMs / d * 1000; $('#cur').textContent = fmt(posMs / 1000); $('#dur').textContent = fmt(d / 1000); }
-  $('#fart').textContent = s.err ? 'Error: ' + s.err : (q[idx] ? q[idx].artist : '') + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
+  $('#fart').textContent = s.err ? 'Error: ' + s.err : (s.sub ? (s.suba || '') : (q[idx] ? q[idx].artist : '')) + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
   $('#fart').style.color = s.err ? '#ff6b6b' : '';
   $('#bslt').textContent = s.sleep ? Math.ceil(s.sleep / 60) + 'm' : 'Sleep';
   if (playing && q[idx]) { stats.ms += 400; const st = stats.by[q[idx].id]; if (st) st.ms += 400; if (Date.now() - lastSave > 10000) { lastSave = Date.now(); store.set('stats', stats); } }
