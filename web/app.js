@@ -58,7 +58,9 @@ const srcAudius = {
     const raw = ((await getJ('https://api.audius.co/v1/tracks/search?limit=100&app_name=djhwaity&query=' + encodeURIComponent(name))).data || []);
     const n = norm(name);
     const hit = raw.filter(t => norm(t.title).indexOf(n) >= 0 || norm((t.user && t.user.name) || '').indexOf(n) >= 0);
-    return (hit.length >= 3 ? hit : raw).map(srcAudius.n);
+    // The uploader is just the account that posted it: the rows carry the artist
+    // the user came in on. The uploader stays in the Log.
+    return (hit.length >= 3 ? hit : raw).map(t => { const x = srcAudius.n(t); x.artist = name; return x; });
   },
   trending: async () => (await getJ('https://api.audius.co/v1/tracks/trending?limit=25&app_name=djhwaity')).data.map(srcAudius.n)
 };
@@ -461,7 +463,7 @@ function applyState(s) {
   const sym = ic(playing ? 'pause' : 'play'); if (sym !== lastSym) { lastSym = sym; $('#mpp').innerHTML = sym; $('#pp').innerHTML = sym; }
   const d = durMs || 1; $('#mprog i').style.width = (posMs / d * 100) + '%';
   if (!seeking) { $('#seek').value = posMs / d * 1000; $('#cur').textContent = fmt(posMs / 1000); $('#dur').textContent = fmt(d / 1000); }
-  $('#fart').textContent = s.err ? 'Error: ' + s.err : (s.sub ? (s.suba || '') : (q[idx] ? q[idx].artist : '')) + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
+  $('#fart').textContent = s.err ? 'Error: ' + s.err : (q[idx] ? q[idx].artist : (s.suba || '')) + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
   $('#fart').style.color = s.err ? '#ff6b6b' : '';
   $('#bslt').textContent = s.sleep ? Math.ceil(s.sleep / 60) + 'm' : 'Sleep';
   if (playing && q[idx]) { stats.ms += 400; const st = stats.by[q[idx].id]; if (st) st.ms += 400; if (Date.now() - lastSave > 10000) { lastSave = Date.now(); store.set('stats', stats); } }
