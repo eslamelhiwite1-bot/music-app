@@ -53,18 +53,89 @@ function cleanArtist(n){
   for(let i=0;i<3;i++){ const m=s.match(re); if(!m||!m[1]||m[1].trim().length<2) break; s=m[1].trim(); }
   return s||String(n||'').trim();
 }
-// The track title usually repeats the artist ("Marwan Pablo - El Hob Fein");
-// the artist line already says it, so the player shows just the song name.
-function cleanTitle(t,artist){
-  const s=String(t||'').replace(/[\u2010-\u2015\u2212\u00a0]/g, m => m === '\u00a0' ? ' ' : '-').trim();
-  const an=String(artist||'').trim();
-  if(!an) return s;
-  const norm=x=>x.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,'');
-  const m=s.match(/^(.{2,60}?)\s*[-|:]\s+(.+)$/);
-  if(!m) return s;
-  const head=norm(m[1]), art=norm(an);
-  const hit = head===art || (head.length>=3 && (art.startsWith(head) || head.startsWith(art)));
-  return hit ? m[2].trim() : s;
+// Artist names in Arabic and Latin for the names the shelves already surface.
+// Used only to recognise the artist inside a track title, never to rename one.
+const ARTIST_ALIASES = {
+  'marwan pablo': ['مروان بابلو', 'مروان پابلو', 'مروان بابل'],
+  'wegz': ['ويجز', 'ويجيز', 'ويجذ'],
+  'cairokee': ['كايروكي', 'كايروكى'],
+  'amr diab': ['عمرو دياب'],
+  'tamer hosny': ['تامر حسني', 'تامر حسنى'],
+  'sherine': ['شيرين', 'شيرين عبد الوهاب'],
+  'mohamed ramadan': ['محمد رمضان'],
+  'ahmed saad': ['احمد سعد', 'أحمد سعد'],
+  'ramy sabry': ['رامي صبري', 'رامى صبرى'],
+  'hassan shakosh': ['حسن شاكوش'],
+  'bahaa sultan': ['بهاء سلطان'],
+  'saad lamjarred': ['سعد لمجرد'],
+  'abyusif': ['ابيوسف', 'أبيوسف'],
+  'marwan moussa': ['مروان موسى', 'مروان موسي'],
+  'afroto': ['افروتو', 'أفروتو'],
+  'lege-cy': ['ليج سي', 'ليجسى'],
+  'shehab': ['شهاب'],
+  'ahmed santa': ['احمد سانتا', 'أحمد سانتا'],
+  'zap tharwat': ['زاب ثروت'],
+  'double zuksh': ['دبل زوكش'],
+  'hamo bika': ['حمو بيكا'],
+  'mohamed hamaki': ['محمد حماقي', 'محمد حماقى'],
+  'hamza namira': ['حمزة نمرة', 'حمزه نمره'],
+  'oka w ortega': ['أوكا وأورتيجا', 'ايكا واورتيجا'],
+  'umm kulthum': ['ام كلثوم', 'أم كلثوم'],
+  'abdel halim hafez': ['عبد الحليم حافظ'],
+  'fairuz': ['فيروز'],
+  'mohamed abdel wahab': ['محمد عبد الوهاب'],
+  'warda': ['وردة'],
+  'farid al-atrash': ['فريد الأطرش', 'فريد الاطرش']
+};
+// Matching key: lowercase, no diacritics, and the Arabic letters uploaders mix up folded together.
+function titleKey(s){
+  return String(s || '').toLowerCase()
+    .replace(/[\u064b-\u0652\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/[ىي]/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/پ/g, 'ب').replace(/چ/g, 'ج').replace(/ژ/g, 'ز').replace(/گ/g, 'ك').replace(/ڤ/g, 'ف')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+}
+const ALIAS_INDEX = (() => {
+  const ix = {};
+  Object.keys(ARTIST_ALIASES).forEach(latin => {
+    const all = [latin].concat(ARTIST_ALIASES[latin]);
+    all.forEach(n => { ix[titleKey(n)] = all; });
+  });
+  return ix;
+})();
+function artistKeys(artist){
+  const keys = new Set();
+  const add = v => { const k = titleKey(v); if (k.length >= 3) keys.add(k); };
+  add(artist);
+  const group = ALIAS_INDEX[titleKey(artist)];
+  if (group) group.forEach(add);
+  return keys;
+}
+// "Wegz - 3afareet El Nas", "EL HALAL _ مروان بابلو", "X | Y": split the parts,
+// drop the ones that are just the artist, keep the first of what is left.
+function splitTitleParts(s){
+  return String(s || '')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/\s*[_|•·]\s*/g, ' \u0001 ')
+    .replace(/\s*\/\s*/g, ' \u0001 ')
+    .replace(/\s+-{1,2}\s+/g, ' \u0001 ')
+    .split('\u0001')
+    .map(x => x.replace(/^[\s\-_|•·\/]+|[\s\-_|•·\/]+$/g, '').trim())
+    .filter(Boolean);
+}
+function cleanTitle(t, artist){
+  const raw = String(t || '').replace(/[\u00a0]/g, ' ').trim();
+  if (!raw) return raw;
+  const keys = artistKeys(artist);
+  const parts = splitTitleParts(raw);
+  let kept = parts;
+  if (keys.size) {
+    const without = parts.filter(p => !keys.has(titleKey(p)));
+    if (without.length) kept = without;
+  }
+  let out = (kept.length ? kept[0] : raw).replace(/^[\s\-_|•·\/]+|[\s\-_|•·\/]+$/g, '').trim();
+  if (!out) out = raw;
+  return out;
 }
 const slim = t => ({ id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, url: t.url || '', vid: t.vid || '', src: t.src || '', local: (dls[t.id] && dls[t.id].path) || '' });
 const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
@@ -616,7 +687,7 @@ function applyState(s) {
       const _a = _own || _up;
       $('#ftitle span').textContent = _t; $('#mtt').textContent = _t; $('#mta').textContent = (_a ? _a + ' · ' : '') + 'Audius';
     }
-    else if (q[idx]) { $('#ftitle span').textContent = cleanTitle(q[idx].title, q[idx].artist); $('#mtt').textContent = q[idx].title; $('#mta').textContent = q[idx].artist; }
+    else if (q[idx]) { $('#ftitle span').textContent = cleanTitle(q[idx].title, q[idx].artist); $('#mtt').textContent = cleanTitle(q[idx].title, q[idx].artist); $('#mta').textContent = cleanArtist(q[idx].artist); }
   }
   if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); }
   if (!s.err) lastErr = '';
