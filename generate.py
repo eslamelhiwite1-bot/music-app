@@ -12,7 +12,7 @@ w("android/app/build.gradle", f"""plugins {{ id 'com.android.application' }}
 android {{
   namespace '{PKG}'
   compileSdk 34
-  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 4; versionName '1.2' }}
+  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 5; versionName '1.3' }}
   compileOptions {{ sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }}
   packaging {{ resources {{ excludes += ['META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.kotlin_module', 'META-INF/io.netty.versions.properties'] }} }}
 }}
@@ -43,3 +43,4 @@ ad = "android/app/src/main/assets/"
 os.makedirs(ad, exist_ok=True)
 for f in ["index.html", "style.css", "ytm.js", "app.js"]:
     shutil.copy("web/" + f, ad + f)
+shutil.copy("native/po_token.html", ad + "po_token.html")
