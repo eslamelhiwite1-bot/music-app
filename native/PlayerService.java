@@ -215,6 +215,8 @@ public class PlayerService extends Service {
     int loadToken = 0;
     String curSrc = "";
     volatile String cSrc = "";
+    /** Title/artist of a substitute track when the exact song was not found (Audius artist fallback). */
+    volatile String cSub = "", cSubA = "";
     volatile String cErr = "";
     int resumeTries = 0, resumeAt = 0;
 
