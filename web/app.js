@@ -51,6 +51,10 @@ const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').repla
 const srcAudius = {
   n: t => ({ id: 'au' + t.id, title: t.title, artist: t.user.name, art: (t.artwork && (t.artwork['480x480'] || t.artwork['150x150'])) || '', dur: t.duration, url: 'https://api.audius.co/v1/tracks/' + t.id + '/stream?app_name=djhwaity', src: 'Audius', full: true }),
   search: async q => (await getJ('https://api.audius.co/v1/tracks/search?limit=15&app_name=djhwaity&query=' + encodeURIComponent(q))).data.map(srcAudius.n),
+  u: u => ({ id: 'auu' + u.id, kind: 'artist', title: u.name, sub: 'Audius', art: (u.profile_picture && (u.profile_picture['480x480'] || u.profile_picture['150x150'])) || '' }),
+  artists: async q => ((await getJ('https://api.audius.co/v1/users/search?limit=5&app_name=djhwaity&query=' + encodeURIComponent(q))).data || []).map(srcAudius.u),
+  user: async id => { const u = (await getJ('https://api.audius.co/v1/users/' + id + '?app_name=djhwaity')).data; return { id: 'auu' + u.id, name: u.name, art: (u.profile_picture && (u.profile_picture['480x480'] || u.profile_picture['150x150'])) || '' }; },
+  artistTracks: async id => ((await getJ('https://api.audius.co/v1/users/' + id + '/tracks?limit=100&app_name=djhwaity')).data || []).map(srcAudius.n),
   trending: async () => (await getJ('https://api.audius.co/v1/tracks/trending?limit=25&app_name=djhwaity')).data.map(srcAudius.n)
 };
 const srcDeezer = {
@@ -86,27 +90,32 @@ const dedupe = arr => { const s = new Set(); return arr.filter(x => { const k = 
 // sources wait until their chip is picked, or until the fast pass comes back thin.
 async function searchAll(q) {
   const yt = S.ytm;
+  const au = S.audius ? await safe(srcAudius.search(q)) : [];
+  const auArt = S.audius ? await safe(srcAudius.artists(q)) : [];
   const jobs = {
     sum: yt ? safe2(YTM.searchAllShelves(q), { top: null, shelves: [] }) : { top: null, shelves: [] },
     songs: yt ? safe(YTM.search(q, 'songs')) : [],
     albums: yt ? safe(YTM.search(q, 'albums')) : [],
-    artists: yt ? safe(YTM.search(q, 'artists')) : [],
-    au: S.audius ? safe(srcAudius.search(q)) : []
+    artists: yt ? safe(YTM.search(q, 'artists')) : []
   };
   const r = {}; for (const k in jobs) r[k] = await jobs[k];
   const fromSum = [].concat(...r.sum.shelves.map(x => x.items));
-  const songItems = dedupe(r.songs.filter(x => x.kind === 'song').concat(fromSum.filter(x => x.kind === 'song')));
+  const ytSongs = dedupe(r.songs.filter(x => x.kind === 'song').concat(fromSum.filter(x => x.kind === 'song')));
   const albums = dedupe(r.albums.filter(x => x.kind === 'album').concat(fromSum.filter(x => x.kind === 'album')));
-  const artists = dedupe(r.artists.filter(x => x.kind === 'artist').concat(fromSum.filter(x => x.kind === 'artist')));
-  const pool = [].concat(r.sum.top ? [r.sum.top] : [], artists.slice(0, 3), songItems.slice(0, 10), albums.slice(0, 3));
-  const top = pickTop(pool, q);
-  const songs = songItems.map(YTM.toTrack);
-  const more = [];
-  if (songs.length < 6) {
-    const seen = new Set(songs.map(t => norm(t.title) + '|' + norm(t.artist)));
-    for (const t of r.au) { const k = norm(t.title) + '|' + norm(t.artist); if (!seen.has(k)) { seen.add(k); more.push(t); } }
+  const artists = dedupe(auArt.concat(r.artists.filter(x => x.kind === 'artist'), fromSum.filter(x => x.kind === 'artist')));
+  // Audius is the catalogue: when the query names an artist, that artist's tracks are the result.
+  const words = swords(q), typed = words.join(' ');
+  const bestArt = auArt.find(a => swords(a.title).join(' ') === typed)
+    || auArt.find(a => { const w = swords(a.title); return w.length && w.every(x => words.includes(x)); }) || null;
+  let songs = au.slice();
+  if (bestArt && au.length < 3) {
+    const t = await safe(srcAudius.artistTracks(String(bestArt.id).replace(/^auu/, '')));
+    if (t.length) songs = t;
   }
-  return { top, songs, videos: [], albums, artists, playlists: [], more };
+  songs = dedupe(songs.concat(ytSongs.map(YTM.toTrack)));
+  const pool = [].concat(r.sum.top ? [r.sum.top] : [], artists.slice(0, 3), ytSongs.slice(0, 10), albums.slice(0, 3));
+  const top = bestArt || pickTop(pool, q);
+  return { top, songs, videos: [], albums, artists, playlists: [], more: [] };
 }
 async function searchExtra(q) {
   const yt = S.ytm;
@@ -367,6 +376,19 @@ async function openAlbum(id, art, title) {
   });
 }
 async function openArtist(id, title) {
+  if (String(id).indexOf('auu') === 0) {
+    const aid = String(id).slice(3);
+    go(async () => {
+      view.innerHTML = topb(title || 'Artist') + '<div class="msg">Loading…</div>';
+      try {
+        const u = await srcAudius.user(aid);
+        const tracks = await srcAudius.artistTracks(aid);
+        const k = keep(tracks);
+        view.innerHTML = topb(u.name || title) + `<div class="hero"><img src="${esc(img(u.art))}" style="border-radius:50%"><div><b>${esc(u.name || title)}</b><div style="color:var(--mu);font-size:13px">${tracks.length} songs · Audius</div><button data-a="play" data-k="${k}" data-i="0">Play</button></div></div>` + songList(tracks);
+      } catch (e) { view.innerHTML = topb(title || 'Artist') + '<div class="msg">Could not load this artist</div>'; }
+    });
+    return;
+  }
   go(async () => {
     view.innerHTML = topb(title || 'Artist') + '<div class="msg">Loading…</div>';
     try {
@@ -414,7 +436,7 @@ let lastSave = 0, lastErr = '', lastSym = '', lastSub = '';
 function applyState(s) {
   playing = s.playing; posMs = s.pos; durMs = s.dur || (q[idx] ? q[idx].dur * 1000 : 0);
   if (s.idx >= 0 && s.idx !== idx && q[s.idx]) { idx = s.idx; onTrack(q[idx]); }
-  if (s.src !== srcTag) { srcTag = s.src || ''; if (srcTag === 'Audius' || srcTag === '30s') toast('YouTube failed, playing from ' + srcTag + '. See More > Log.', 5000); }
+  if (s.src !== srcTag) { srcTag = s.src || ''; if (srcTag === '30s') toast('Only a 30-second preview is available for this one.', 5000); }
   const subKey = (s.sub || '') + '|' + (s.suba || '');
   if (subKey !== lastSub) {
     lastSub = subKey;
