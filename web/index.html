@@ -4,12 +4,17 @@
 <div id="view"></div>
 <div id="mini"><img id="mimg"><div class="t"><b id="mtt"></b><span id="mta"></span></div><button id="mpp">▶</button><button id="mnext">⏭</button><div id="mprog"><i></i></div></div>
 <div id="nav"><div data-v="home" class="on"><span>⌂</span>Home</div><div data-v="search"><span>⌕</span>Search</div><div data-v="lib"><span>♥</span>Library</div><div data-v="more"><span>⚙</span>More</div></div>
-<div id="full"><div class="tb"><span id="close">⌄</span><span id="fmenu">⋯</span></div>
-<img id="art"><div class="lt" id="lt"><span id="lsrc">Source</span><span id="lm">−0.5s</span><span id="lp">+0.5s</span></div><div id="lyr"></div>
-<div id="ftitle"><span></span><button class="ib" id="flike">♡</button></div><div id="fart"></div>
+<div id="full"><img id="bg" alt=""><div class="dim"></div><div class="handle"></div>
+<div class="top"><span></span><button class="circ" id="fmenu">⋯</button></div>
+<div class="pbody">
+<div class="prow"><div class="pmeta"><div class="ptl"><span id="ftitle"><span></span></span><em id="fcodec"></em></div><div id="fart"></div></div>
+<div class="pbtns"><button class="circ" id="flike">♡</button><button class="circ" id="close">⌃</button></div></div>
 <input type="range" id="seek" min="0" max="1000" value="0"><div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
-<div class="ctl"><button id="shuf">⇄</button><button id="prev">⏮</button><button id="pp">▶</button><button id="next">⏭</button><button id="rep">↻</button></div>
-<div class="tools"><button id="blyr"><b id="bli"></b>Lyrics</button><button id="bq"><b id="bqi"></b>Queue</button><button id="bdl"><b id="bdli"></b><i style="font-style:normal" id="bdlt">Save</i></button><button id="bsl"><b id="bsli"></b><i style="font-style:normal" id="bslt">Sleep</i></button><button id="bst"><b id="bsti"></b>Studio</button></div></div>
+<div class="ctl"><button id="prev">⏮</button><button id="pp">▶</button><button id="next">⏭</button></div>
+</div>
+<div class="peek"><div class="pkacts"><button id="blyr"><b id="bli"></b>Lyrics</button><button id="bq"><b id="bqi"></b>Queue</button><button id="bdl"><b id="bdli"></b><i style="font-style:normal" id="bdlt">Save</i></button><button id="bsl"><b id="bsli"></b><i style="font-style:normal" id="bslt">Sleep</i></button><button id="bst"><b id="bsti"></b>Studio</button><button id="shuf">⇄</button><button id="rep">↻</button></div>
+<div class="lt" id="lt"><span id="lsrc">Source</span><span id="lm">−0.5s</span><span id="lp">+0.5s</span></div><div id="lyr"></div></div>
+<img id="art" style="display:none"></div>
 <div id="scrim"></div><div id="sheet"><div class="sh"><span id="sht"></span><span id="shx">✕</span></div><div class="sb" id="shb"></div></div>
 <div id="toast"></div><audio id="a" preload="auto"></audio>
 <script src="po_token.js"></script><script src="ytm.js"></script><script src="app.js"></script></body></html>
