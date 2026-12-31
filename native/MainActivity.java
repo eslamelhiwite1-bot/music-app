@@ -9,18 +9,23 @@ import android.os.Bundle;
 import android.util.Base64;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class MainActivity extends Activity {
+    /** The page is served on this origin because YouTube's BotGuard only mints tokens there. */
+    static final String APP_ORIGIN = "https://www.youtube.com/djapp/";
     static MainActivity live;
     WebView wv;
 
@@ -107,12 +112,30 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowUniversalAccessFromFileURLs(true);
         wv.addJavascriptInterface(new Bridge(), "Native");
-        wv.setWebViewClient(new WebViewClient());
+        wv.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                try {
+                    String u = req.getUrl().toString();
+                    if (u.startsWith(APP_ORIGIN)) {
+                        String path = u.substring(APP_ORIGIN.length());
+                        int q = path.indexOf('?');
+                        if (q >= 0) path = path.substring(0, q);
+                        if (path.length() == 0) path = "index.html";
+                        String mime = path.endsWith(".js") ? "application/javascript"
+                                : path.endsWith(".css") ? "text/css"
+                                : path.endsWith(".html") ? "text/html" : "application/octet-stream";
+                        InputStream in = getAssets().open(path);
+                        return new WebResourceResponse(mime, "UTF-8", in);
+                    }
+                } catch (Throwable e) { Log.add("asset intercept failed: " + e); }
+                return null;
+            }
+        });
         wv.setWebChromeClient(new WebChromeClient());
         live = this;
         Resolver.setContext(this);
         BotGuard.init(this);
-        wv.loadUrl("file:///android_asset/index.html");
+        wv.loadUrl(APP_ORIGIN + "index.html");
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }

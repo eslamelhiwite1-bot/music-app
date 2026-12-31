@@ -1,34 +1,20 @@
 package app.music.player;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.util.Base64;
-import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-
 /**
- * Mints YouTube poTokens with BotGuard in a hidden WebView.
- * The page has to sit on a youtube.com origin or BotGuard never hands out the
- * webPoSignalOutput minter, so the minter page is loaded with that base URL.
+ * Mints YouTube poTokens with BotGuard. The minter script (po_token.js) runs in the
+ * app page itself, which is served on a youtube.com origin because BotGuard only
+ * exposes its minter on that origin.
  */
 public class BotGuard {
-    static final String BASE = "https://www.youtube.com/";
     static final String IT_URL = "https://jnn-pa.googleapis.com/$rpc/google.internal.ytkids.v1.attestation.AttestationService/GenerateIT";
 
-    static volatile WebView wv;
-    static volatile boolean loaded = false;
     static final Object lock = new Object();
     static String lastVisitor = "";
     static String token = "";
@@ -58,64 +44,7 @@ public class BotGuard {
         }
     }
 
-    static String readAsset(Activity a) {
-        try {
-            InputStream in = a.getAssets().open("po_token.js");
-            ByteArrayOutputStream bo = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-            in.close();
-            return bo.toString("UTF-8");
-        } catch (Throwable e) { Log.add("BotGuard: asset read failed " + e); return ""; }
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    static void init(final Activity a) {
-        if (wv != null) return;
-        final String js = readAsset(a);
-        if (js.length() == 0) return;
-        a.runOnUiThread(new Runnable() { public void run() {
-            try {
-                WebView w = new WebView(a);
-                WebSettings s = w.getSettings();
-                s.setJavaScriptEnabled(true);
-                s.setDomStorageEnabled(true);
-                s.setAllowFileAccess(false);
-                s.setBlockNetworkLoads(false);
-                w.setAlpha(0f);
-                w.addJavascriptInterface(new Bridge(), "DJBridge");
-                final byte[] page = ("<!doctype html><html><head><meta charset=\"utf-8\"><title>bg</title></head><body><script>"
-                        + js + "</script></body></html>").getBytes();
-                w.setWebViewClient(new WebViewClient() {
-                    @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
-                        try {
-                            if (req.getUrl().toString().startsWith(BASE + "djminter")) {
-                                return new WebResourceResponse("text/html", "UTF-8", new ByteArrayInputStream(page));
-                            }
-                        } catch (Throwable e) { Log.add("BotGuard: intercept failed " + e); }
-                        return null;
-                    }
-                    @Override public void onPageFinished(WebView view, String url) {
-                        loaded = true;
-                        Log.add("BotGuard: page loaded " + url);
-                    }
-                });
-                w.loadUrl(BASE + "djminter");
-                a.addContentView(w, new ViewGroup.LayoutParams(1, 1));
-                wv = w;
-                Log.add("BotGuard: webview created");
-            } catch (Throwable e) { Log.add("BotGuard: init failed " + e); }
-        } });
-    }
-
-    static void eval(final String js) {
-        final WebView w = wv;
-        if (w == null) return;
-        w.post(new Runnable() { public void run() {
-            try { w.evaluateJavascript(js, null); } catch (Throwable e) { Log.add("BotGuard: eval failed " + e); }
-        } });
-    }
+    static void init(Activity a) { }
 
     static String b64(String s) { return Base64.encodeToString(s.getBytes(), Base64.NO_WRAP); }
 
@@ -123,11 +52,6 @@ public class BotGuard {
     static String get(Activity a, String visitorData) {
         if (visitorData == null || visitorData.length() == 0) return "";
         if (token.length() > 0 && visitorData.equals(lastVisitor) && System.currentTimeMillis() - tokenAt < 3 * 3600 * 1000L) return token;
-        init(a);
-        long t0 = System.currentTimeMillis();
-        while ((wv == null || !loaded) && System.currentTimeMillis() - t0 < 10000) { try { Thread.sleep(150); } catch (Exception e) { } }
-        if (wv == null) { Log.add("BotGuard: no webview"); return ""; }
-        if (!loaded) Log.add("BotGuard: page not reported loaded, trying anyway");
         try {
             String body = "{\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"" + Resolver.webCV()
                     + "\",\"hl\":\"en\",\"gl\":\"EG\",\"visitorData\":\"" + visitorData + "\"}},\"engagementType\":\"ENGAGEMENT_TYPE_UNBOUND\"}";
@@ -136,7 +60,7 @@ public class BotGuard {
             JSONObject ch = new JSONObject(challenge);
             if (!ch.has("bgChallenge")) { Log.add("BotGuard: no challenge in reply"); return ""; }
             synchronized (lock) { bgResponse = null; lastErr = ""; }
-            eval("window.djRun('" + b64(challenge) + "','" + b64(visitorData) + "')");
+            MainActivity.evalJs("window.djRun('" + b64(challenge) + "','" + b64(visitorData) + "')");
             synchronized (lock) {
                 long end = System.currentTimeMillis() + 30000;
                 while (bgResponse == null && lastErr.length() == 0 && System.currentTimeMillis() < end) lock.wait(500);
@@ -148,7 +72,7 @@ public class BotGuard {
             String integrity = arr.optString(0);
             if (integrity.length() == 0) { Log.add("BotGuard: no integrity token " + itRes.length()); return ""; }
             synchronized (lock) { potToken = null; lastErr = ""; }
-            eval("window.djMint('" + b64(integrity) + "','" + b64(visitorData) + "')");
+            MainActivity.evalJs("window.djMint('" + b64(integrity) + "','" + b64(visitorData) + "')");
             synchronized (lock) {
                 long end = System.currentTimeMillis() + 25000;
                 while (potToken == null && lastErr.length() == 0 && System.currentTimeMillis() < end) lock.wait(500);
