@@ -119,7 +119,7 @@ input.q:focus{border-color:#2a3550}
 #full #flike{display:flex}
 #full input[type=range]{margin-top:18px}
 #full .times{display:flex;justify-content:space-between;color:#ffffffb3;font-size:12px;margin-top:6px}
-#full .ctl{display:flex;justify-content:center;align-items:center;gap:56px;margin:18px 0 26px}
+#full .ctl{display:flex;justify-content:center;align-items:center;gap:56px;margin:14px 0 18px}
 #full .ctl button{display:flex;align-items:center;justify-content:center;background:none;border:0;color:#fff;padding:0}
 #full .ctl button svg{width:44px;height:44px}
 #full .ctl #pp{width:64px;height:64px;border-radius:50%;background:#ffffff;color:#000}
@@ -129,7 +129,7 @@ input.q:focus{border-color:#2a3550}
 #full .pkacts button{background:none;border:0;color:#ffffffa6;font-size:10px;letter-spacing:.03em;display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px}
 #full .pkacts button svg{width:18px;height:18px}
 #full .pkacts button b{display:flex;font-weight:400}
-#full #lyr{text-align:left;font-size:15px;line-height:1.5;color:#ffffff8c;max-height:70px;overflow-y:auto;margin:0;flex:0 1 auto;min-height:0}
+#full #lyr{text-align:left;font-size:15px;line-height:1.5;color:#ffffff8c;max-height:54px;overflow-y:auto;margin:0;flex:0 1 auto;min-height:0}
 #full #lyr p{margin:2px 0}
 #full #lyr p.cur{color:#fff;font-weight:600;font-size:15px}
 #full .lt{justify-content:flex-start;margin-bottom:6px}
@@ -188,3 +188,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .row.sw input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.18s}
 .row.sw input[type=checkbox]:checked::after{transform:translateX(18px)}
 textarea{font-family:ui-monospace,Menlo,monospace;border-radius:10px;padding:10px!important}
+
+/* ---------- library source cards ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 var(--gap)}
+.scard{background:var(--card);border-radius:16px;padding:15px 16px}
+.scard b{display:block;font-size:14px;font-weight:600;color:var(--tx);letter-spacing:-.01em}
+.scard span{display:block;font-size:34px;font-weight:700;color:#8b93a8;margin-top:8px;line-height:1}
