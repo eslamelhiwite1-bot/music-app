@@ -268,14 +268,27 @@ async function runSearch() {
   }
 }
 pages.lib = function () {
-  const sub = store.get('libtab', 'fav');
-  const tabs = [['fav', 'Favorites'], ['dl', 'Downloads'], ['pl', 'Playlists'], ['hist', 'History']];
-  let h = '<h1>Library</h1><div class="seg">' + tabs.map(([k, n]) => `<div class="${k === sub ? 'on' : ''}" data-a="libtab" data-t="${k}">${n}</div>`).join('') + '</div>';
-  if (sub === 'fav') h += songList(favs.slice().reverse());
-  else if (sub === 'dl') { const l = Object.values(dls).map(d => d.t); h += `<div class="msg">${l.length} songs · ${(Object.values(dls).reduce((a, d) => a + (d.bytes || 0), 0) / 1048576).toFixed(0)} MB offline</div>` + songList(l); }
+  const sub = store.get('libtab', 'all');
+  const q = (store.get('libq', '') || '').toLowerCase();
+  const tabs = [['all', 'All'], ['fav', 'Favorites'], ['dl', 'Downloads'], ['pl', 'Playlists'], ['hist', 'History']];
+  const uniq = {}; for (const t of [].concat(favs, hist, Object.values(dls).map(d => d.t))) if (t && t.id) uniq[t.id] = t;
+  const all = Object.values(uniq);
+  const counts = {}; for (const t of all) { const s = t.src || 'YouTube'; counts[s] = (counts[s] || 0) + 1; }
+  const match = t => !q || ((t.title || '') + ' ' + (t.artist || '')).toLowerCase().includes(q);
+  let h = '<h1>Library</h1><input class="q" id="libq" placeholder="Search your library" value="' + esc(store.get('libq', '')) + '">';
+  h += '<div class="chips">' + tabs.map(([k, n]) => `<div class="chip ${k === sub ? 'on' : ''}" data-a="libtab" data-t="${k}">${n}</div>`).join('') + '</div>';
+  if (sub === 'all') {
+    const ks = Object.keys(counts);
+    h += '<h2>All music</h2>' + (ks.length ? '<div class="grid2">' + ks.map(s => `<div class="scard"><b>${esc(s)}</b><span>${counts[s]}</span></div>`).join('') + '</div>' : '<div class="msg">Nothing saved yet. Play something and it lands here.</div>');
+    h += '<h2>Recently played</h2>' + (hist.length ? songList(hist.slice().reverse().filter(match).slice(0, 60)) : '<div class="msg">No plays yet</div>');
+  }
+  else if (sub === 'fav') h += favs.length ? songList(favs.slice().reverse().filter(match)) : '<div class="msg">No favorites yet</div>';
+  else if (sub === 'dl') { const l = Object.values(dls).map(d => d.t).filter(match); h += `<div class="msg">${l.length} songs · ${(Object.values(dls).reduce((a, d) => a + (d.bytes || 0), 0) / 1048576).toFixed(0)} MB offline</div>` + songList(l); }
   else if (sub === 'pl') h += '<div class="chips"><div class="chip" data-a="newpl">+ New playlist</div></div>' + (lists.length ? lists.map((p, i) => `<div class="row" data-a="openpl" data-i="${i}"><img src="${esc(img((p.tracks[0] || {}).art))}"><div class="t"><b>${esc(p.name)}</b><span>${p.tracks.length} songs</span></div></div>`).join('') : '<div class="msg">No playlists yet</div>');
-  else h += songList(hist.slice().reverse().slice(0, 100));
+  else h += hist.length ? songList(hist.slice().reverse().filter(match).slice(0, 100)) : '<div class="msg">No plays yet</div>';
   view.innerHTML = h;
+  const qi = $('#libq');
+  if (qi) qi.oninput = () => { store.set('libq', qi.value); const s = qi.value.toLowerCase(); for (const r of view.querySelectorAll('.row')) r.style.display = r.textContent.toLowerCase().includes(s) ? '' : 'none'; };
 };
 pages.more = function () {
   view.innerHTML = `<h1>More</h1><div class="row" data-a="go" data-p="studio"><div class="t"><b>Studio</b><span>Equalizer, bass, 3D widen, reverb, pan, fade, speed</span></div></div>
