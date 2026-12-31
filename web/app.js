@@ -352,10 +352,10 @@ function applySheet(v) {
   const full = $('#full');
   const peek = $('#full .peek');
   if (!peek) return;
-  const hidden = Math.max(0, window.innerHeight * 0.46 - 84);
+  const hidden = Math.max(0, window.innerHeight * 0.46 - 76);
   peek.style.transform = 'translateY(' + (1 - v) * hidden + 'px)';
   const cr = $('#bg');
-  if (cr) cr.style.transform = 'scale(' + (1 - 0.06 * v) + ')';
+
   const dim = $('#full .dim');
   if (dim) dim.style.opacity = String(1 - 0.35 * v);
   full.classList.toggle('sheetopen', v > 0.5);
