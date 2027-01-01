@@ -24,7 +24,7 @@ const ic = n => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[n] 
 document.querySelectorAll('#nav span[data-i]').forEach(s => { s.innerHTML = ic(s.dataset.i); });
 const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
 let favs = store.get('favs', []), hist = store.get('hist', []), lists = store.get('lists', []), stats = store.get('stats', { ms: 0, by: {} });
-let S = Object.assign({ audius: true, deezer: true, ytm: true, saavn: '', saver: false, accent: '#6ea8ff' }, store.get('settings', {}));
+let S = Object.assign({ audius: true, deezer: true, ytm: true, saavn: '', saver: false, autodl: true, accent: '#6ea8ff' }, store.get('settings', {}));
 let dls = {}, dlProg = {};
 // ---------- network ----------
 const pend = {}; let nid = 0;
@@ -253,7 +253,7 @@ async function safe2(p, d) { try { return await p; } catch (e) { return d; } }
 const RECENTQ = () => { try { return JSON.parse(localStorage.getItem('recentq') || '[]'); } catch (e) { return []; } };
 const addRecentQ = q => { const l = RECENTQ().filter(x => x !== q); l.unshift(q); localStorage.setItem('recentq', JSON.stringify(l.slice(0, 12))); };
 // ---------- rendering ----------
-const dlBadge = t => dls[t.id] ? '<span class="dlok">' + ic('check') + '</span>' : (dlProg[t.id] != null ? '<span class="dlspin"></span>' : (t.full === false ? '<span class="badge">30s</span>' : ''));
+const dlBadge = t => dls[t.id] ? (dls[t.id].missing ? '<span class="badge">!</span>' : '<span class="dlok">' + ic('check') + '</span>') : (dlProg[t.id] != null ? '<span class="dlspin"></span>' : (t.full === false ? '<span class="badge">30s</span>' : ''));
 function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" src="${esc(img(t.art))}"><div class="t"><b>${esc(t.title)}</b><span>${dlBadge(t)}<i>${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</i>${failed[t.id] ? '<i class="nf">No playable source</i>' : ''}</span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${ic(isFav(t) ? 'heart' : 'heart0')}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">${ic('more')}</button></div>`; }
 const songList = (tracks) => { const k = keep(tracks); return tracks.length ? tracks.map((t, i) => songRow(t, k, i)).join('') : '<div class="msg">Nothing here yet</div>'; };
 function card(x) { const rd = x.kind === 'artist' ? 'rd' : ''; return `<div class="card ${rd}" data-a="open" data-kind="${x.kind}" data-id="${esc(x.id)}" data-art="${esc(x.art)}" data-t="${esc(x.title)}"><img loading="lazy" src="${esc(img(x.art))}"><b>${esc(x.title)}</b><span>${esc(x.sub || '')}</span></div>`; }
@@ -490,7 +490,7 @@ async function runSearch() {
 pages.lib = function () {
   const sub = store.get('libtab', 'all');
   const q = (store.get('libq', '') || '').toLowerCase();
-  const tabs = [['all', 'All'], ['fav', 'Favorites'], ['dl', 'Downloads'], ['pl', 'Playlists'], ['hist', 'History']];
+  const tabs = [['all', 'All'], ['fav', 'Favorites'], ['dl', 'Downloads'], ['dev', 'On device'], ['pl', 'Playlists'], ['hist', 'History']];
   const uniq = {}; for (const t of [].concat(favs, hist, Object.values(dls).map(d => d.t))) if (t && t.id) uniq[t.id] = t;
   const all = Object.values(uniq);
   const NAME = { YT: 'YouTube', '30s': 'Deezer', API: 'Custom source', Audius: 'Audius', YouTube: 'YouTube' };
@@ -504,13 +504,35 @@ pages.lib = function () {
     h += '<h2>Recently played</h2>' + (hist.length ? songList(hist.slice().reverse().filter(match).slice(0, 60)) : '<div class="msg">No plays yet</div>');
   }
   else if (sub === 'fav') h += favs.length ? songList(favs.slice().reverse().filter(match)) : '<div class="msg">No favorites yet</div>';
-  else if (sub === 'dl') { const l = Object.values(dls).map(d => d.t).filter(match); h += `<div class="msg">${l.length} song${l.length === 1 ? '' : 's'} · ${(Object.values(dls).reduce((a, d) => a + (d.bytes || 0), 0) / 1048576).toFixed(0)} MB offline</div>` + songList(l); }
+  else if (sub === 'dl') {
+    const l = Object.values(dls).map(d => d.t).filter(match);
+    const miss = Object.values(dls).filter(d => d.missing).length;
+    h += `<div class="msg">${l.length} song${l.length === 1 ? '' : 's'} · ${(Object.values(dls).reduce((a, d) => a + (d.bytes || 0), 0) / 1048576).toFixed(0)} MB offline</div>`;
+    if (miss) h += `<div class="msg">${miss} file${miss === 1 ? ' is' : 's are'} gone from the phone. Open one and tap Download to get it again.</div>`;
+    h += songList(l);
+  }
+  else if (sub === 'dev') {
+    if (devTracks === null) { loadDev(); h += '<div class="msg">Reading the music on this phone…</div>'; }
+    else if (devTracks.error) h += '<div class="msg">' + esc(devTracks.error) + '</div><div class="chips"><div class="chip" data-a="askmusic">Allow music access</div></div>';
+    else if (!devTracks.length) h += '<div class="msg">No music files on this phone yet. Copy songs onto it and they show up here.</div><div class="chips"><div class="chip" data-a="rescan">Scan again</div></div>';
+    else h += '<div class="msg">' + devTracks.length + ' file' + (devTracks.length === 1 ? '' : 's') + ' on this phone</div>' + songList(devTracks.filter(match).slice(0, 300)) + '<div class="chips"><div class="chip" data-a="rescan">Scan again</div></div>';
+  }
   else if (sub === 'pl') h += '<div class="chips"><div class="chip" data-a="newpl">+ New playlist</div></div>' + (lists.length ? lists.map((p, i) => `<div class="row" data-a="openpl" data-i="${i}"><img src="${esc(img((p.tracks[0] || {}).art))}"><div class="t"><b>${esc(p.name)}</b><span>${p.tracks.length} songs</span></div></div>`).join('') : '<div class="msg">No playlists yet</div>');
   else h += hist.length ? songList(hist.slice().reverse().filter(match).slice(0, 100)) : '<div class="msg">No plays yet</div>';
   view.innerHTML = h;
   const qi = $('#libq');
   if (qi) qi.oninput = () => { store.set('libq', qi.value); const s = qi.value.toLowerCase(); for (const r of view.querySelectorAll('.row')) r.style.display = r.textContent.toLowerCase().includes(s) ? '' : 'none'; };
 };
+let devTracks = null;
+function loadDev() {
+  devTracks = [];
+  if (!NAT || !NAT.locList) { devTracks = { error: 'Reading the phone works inside the Android app' }; return; }
+  try {
+    const l = JSON.parse(NAT.locList());
+    if (l.length && l[0] && l[0].error) devTracks = { error: 'Music access is off, so the songs on this phone cannot be listed. Allow it and scan again.' };
+    else devTracks = l;
+  } catch (e) { devTracks = { error: 'Could not read the music on this phone' }; }
+}
 pages.more = function () {
   view.innerHTML = `<h1>More</h1><div class="row" data-a="go" data-p="studio"><div class="t"><b>Studio</b><span>Equalizer, bass, 3D widen, reverb, pan, fade, speed</span></div></div>
   <div class="row" data-a="go" data-p="stats"><div class="t"><b>Stats</b><span>Listening time, top songs and artists</span></div></div>
@@ -553,16 +575,19 @@ pages.settings = function () {
 };
 pages.set_play = function () {
   const ord = S.order || ['yt', 'audius', 'deezer']; const nm = { yt: 'YouTube Music', audius: 'Audius', deezer: 'Deezer (30s)' };
+  let lim = { songs: 200, mb: 2048 }; try { if (NAT && NAT.dlLimits) lim = JSON.parse(NAT.dlLimits()); } catch (e) { }
   view.innerHTML = topb('Playback') + '<h3>Provider order</h3>' + ord.map((k, i) => `<div class="row"><div class="t"><b>${i + 1}. ${nm[k]}</b></div><button class="ib" data-a="ordup" data-i="${i}" ${i ? '' : 'disabled'} style="transform:rotate(90deg)">${ic('back')}</button></div>`).join('') +
     '<small style="display:block;padding:0 16px 8px;color:var(--mu)">Tap the arrow to move a source up. The player tries them in this order.</small>' +
     sw('p_off', 'Offline mode', 'Only play downloaded songs, no network', S.offline) +
     sw('p_noskip', 'Do not skip on failure', 'Always on: a failed song stops with the error and a retry, it never skips silently', true) +
     sw('p_diag', 'Show where songs play from', 'Small source badge on the player', S.badge) +
+    sw('p_auto', 'Save what I play', 'After 20 seconds of a full song it is saved for offline on Wi-Fi, inside your limits of ' + lim.songs + ' songs and ' + lim.mb + ' MB. Change the limits in Storage.', S.autodl) +
     '<div class="set"><b>YouTube clients</b><input type="text" id="cl" value="' + esc(S.clients || CLIENT_DEFAULT) + '"><small>Order tried for every song: web, visionos, android_vr, ios, tv_embed. web needs the BotGuard token. Remove one that stops working, then it is skipped without a new build.</small></div>';
   $('#p_noskip').disabled = true;
   $('#cl').onchange = e => { S.clients = e.target.value.trim() || CLIENT_DEFAULT; saveS(); pushProviders(); toast('Client order saved'); };
   $('#p_off').onchange = e => { S.offline = e.target.checked; saveS(); pushProviders(); };
   $('#p_diag').onchange = e => { S.badge = e.target.checked; saveS(); };
+  $('#p_auto').onchange = e => { S.autodl = e.target.checked; saveS(); };
 };
 pages.set_now = function () {
   view.innerHTML = topb('Now Playing') + sw('n_ly', 'Open lyrics first', 'Show lyrics when the player opens', S.lyrFirst) + sw('n_keep', 'Keep screen awake in player', '', S.awake);
@@ -686,6 +711,7 @@ function onTrack(t) {
 let lastSave = 0, lastErr = '', lastSym = '', lastSub = '';
 function applyState(s) {
   playing = s.playing; posMs = s.pos; durMs = s.dur || (q[idx] ? q[idx].dur * 1000 : 0);
+  if (playing && posMs > 20000 && q[idx]) autoDl(q[idx]);
   if (s.idx >= 0 && s.idx !== idx && q[s.idx]) { idx = s.idx; onTrack(q[idx]); }
   if (s.src !== srcTag) { srcTag = s.src || ''; $('#fcodec').textContent = srcTag; $('#fcodec').style.display = srcTag ? '' : 'none'; if (srcTag === '30s') toast('Only a 30-second preview is available for this one.', 5000); }
   const subKey = (s.sub || '') + '|' + (s.suba || '');
@@ -780,11 +806,26 @@ function toggleFav(t) { favs = isFav(t) ? favs.filter(x => x.id !== t.id) : favs
 function refreshDls() { if (!NAT) return; try { const l = JSON.parse(NAT.dlList()); dls = {}; l.forEach(m => { dls[m.id] = m; }); } catch (e) { } }
 function toggleDl(t) {
   if (!NAT) { toast('Downloads work inside the Android app'); return; }
-  if (dls[t.id]) { NAT.dlDelete(t.id); refreshDls(); toast('Removed'); updDl(); return; }
+  const gone = dls[t.id] && dls[t.id].missing;
+  if (dls[t.id] && !gone) { NAT.dlDelete(t.id); refreshDls(); toast('Removed'); updDl(); return; }
+  if (gone) { NAT.dlDelete(t.id); refreshDls(); }
   if (t.full === false) { toast('Only a 30s preview is available, not downloading'); return; }
   const meta = Object.assign(slim(t), { bytes: 0 });
+  const body = JSON.stringify(Object.assign({}, meta, { t: { id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full } }));
+  const onPhone = /^content:\/\//.test(t.url || '');
+  const r = onPhone && NAT.dlKeep ? NAT.dlKeep(t.id, t.url || '', body) : NAT.dlStart(t.id, t.url || '', body);
+  toast({ ok: onPhone ? 'Keeping it in the app…' : (gone ? 'Getting it again…' : 'Downloading…'), busy: 'Already downloading', have: 'Already downloaded', limit_songs: 'Download limit reached (songs). Change it in Storage.', limit_storage: 'Download limit reached (storage). Change it in Storage.' }[r] || r); updDl();
+}
+// save what he plays, so the music he listens to is there when the network is not
+let autoDlTried = {};
+function autoDl(t) {
+  if (!NAT || !S.autodl || !t || !t.id || t.full === false) return;
+  if (dls[t.id] || dlProg[t.id] != null || autoDlTried[t.id]) return;
+  autoDlTried[t.id] = 1;
+  try { if (NAT.wifi && !NAT.wifi()) return; } catch (e) { }
+  const meta = Object.assign(slim(t), { bytes: 0 });
   const r = NAT.dlStart(t.id, t.url || '', JSON.stringify(Object.assign({}, meta, { t: { id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full } })));
-  toast({ ok: 'Downloading…', busy: 'Already downloading', have: 'Already downloaded', limit_songs: 'Download limit reached (songs). Change it in Settings.', limit_storage: 'Download limit reached (storage). Change it in Settings.' }[r] || r); updDl();
+  if (r === 'ok') { dlProg[t.id] = 0; toast('Saving for offline'); }
 }
 function updDl() {
   const t = q[idx]; if (!t) return; const p = dlProg[t.id];
@@ -835,6 +876,8 @@ view.addEventListener('click', async e => {
   else if (a === 'sug') { sq = d.t; addRecentQ(sq); pages.search(); }
   else if (a === 'clearq') { localStorage.removeItem('recentq'); idleSearch(); }
   else if (a === 'libtab') { store.set('libtab', d.t); pages.lib(); }
+  else if (a === 'rescan') { devTracks = null; pages.lib(); }
+  else if (a === 'askmusic') { if (NAT && NAT.askMusic) NAT.askMusic(); setTimeout(() => { devTracks = null; if (tab === 'lib') pages.lib(); }, 1200); }
   else if (a === 'go') go(pages[d.p]);
   else if (a === 'ordup') { const o = S.order || ['yt', 'audius', 'deezer']; const i = +d.i; if (i > 0) { [o[i - 1], o[i]] = [o[i], o[i - 1]]; S.order = o; saveS(); pushProviders(); pages.set_play(); } }
   else if (a === 'dlclear') { if (NAT && confirm('Remove all downloaded songs?')) { Object.keys(dls).forEach(id => NAT.dlDelete(id)); refreshDls(); pages.set_store(); toast('Removed'); } }
@@ -845,7 +888,14 @@ view.addEventListener('click', async e => {
   else if (a === 'trend') { const t = await safe(srcAudius.trending()); go(() => { view.innerHTML = topb('Trending on Audius') + songList(t); }); }
   else if (a === 'gacha') { const seeds = SHELVES.flatMap(s => s.q); const s = seeds[Math.random() * seeds.length | 0]; toast('Rolling… ' + s); const r = await safe(YTM.search(s, 'songs')); const songs = r.filter(x => x.kind === 'song').map(YTM.toTrack); if (songs.length) play([songs[Math.random() * songs.length | 0]], 0); }
   else if (a === 'newpl') { const n = prompt('Playlist name'); if (n) { lists.push({ name: n, tracks: [] }); store.set('lists', lists); pages.lib(); } }
-  else if (a === 'openpl') { const p = lists[+d.i]; go(() => { view.innerHTML = topb(p.name) + (p.tracks.length ? `<div class="chips"><div class="chip" data-a="plplay" data-i="${d.i}">▶ Play all</div></div>` : '') + songList(p.tracks); }); }
+  else if (a === 'openpl') { const p = lists[+d.i]; go(() => { view.innerHTML = topb(p.name) + (p.desc ? '<div class="msg">' + esc(p.desc) + '</div>' : '') + '<div class="chips">' + (p.tracks.length ? `<div class="chip" data-a="plplay" data-i="${d.i}">▶ Play all</div>` : '') + `<div class="chip" data-a="pledit" data-i="${d.i}">Edit order</div><div class="chip" data-a="plren" data-i="${d.i}">Rename</div><div class="chip" data-a="pldesc" data-i="${d.i}">Description</div><div class="chip" data-a="pldel" data-i="${d.i}">Delete</div></div>` + (p.tracks.length ? songList(p.tracks) : '<div class="msg">This playlist is empty. Add songs from any song menu.</div>'); }); }
+  else if (a === 'plren') { const i = +d.i; const n = prompt('Playlist name', lists[i].name); if (n && n.trim()) { lists[i].name = n.trim(); store.set('lists', lists); pages.lib(); store.set('libtab', 'pl'); pages.lib(); toast('Renamed'); } }
+  else if (a === 'pldesc') { const i = +d.i; const n = prompt('Description for this playlist', lists[i].desc || ''); lists[i].desc = (n || '').trim(); store.set('lists', lists); const p = lists[i]; go(() => { view.innerHTML = topb(p.name) + (p.desc ? '<div class="msg">' + esc(p.desc) + '</div>' : '') + '<div class="chips"><div class="chip" data-a="plplay" data-i="' + i + '">▶ Play all</div><div class="chip" data-a="pledit" data-i="' + i + '">Edit order</div></div>' + songList(p.tracks); }); }
+  else if (a === 'pldel') { const i = +d.i; if (confirm('Delete the playlist "' + lists[i].name + '"? The songs stay in your library.')) { lists.splice(i, 1); store.set('lists', lists); store.set('libtab', 'pl'); pages.lib(); toast('Deleted'); } }
+  else if (a === 'pledit') { const i = +d.i; const p = lists[i]; go(() => { view.innerHTML = topb('Order of ' + p.name) + (p.tracks.length ? p.tracks.map((t, k) => `<div class="row"><div class="t"><b>${esc(t.title)}</b><span>${esc(t.artist || '')}</span></div><button class="ib" data-a="plup" data-i="${i}" data-k="${k}" ${k ? '' : 'disabled'} style="transform:rotate(-90deg)">${ic('back')}</button><button class="ib" data-a="pldown" data-i="${i}" data-k="${k}" ${k < p.tracks.length - 1 ? '' : 'disabled'} style="transform:rotate(90deg)">${ic('back')}</button><button class="ib" data-a="plrm" data-i="${i}" data-k="${k}">✕</button></div>`).join('') : '<div class="msg">This playlist is empty.</div>'); }); }
+  else if (a === 'plup') { const i = +d.i, k = +d.k, p = lists[i]; if (k > 0) { const x = p.tracks[k - 1]; p.tracks[k - 1] = p.tracks[k]; p.tracks[k] = x; store.set('lists', lists); } const p2 = lists[i]; go(() => { view.innerHTML = topb('Order of ' + p2.name) + p2.tracks.map((t, j) => `<div class="row"><div class="t"><b>${esc(t.title)}</b><span>${esc(t.artist || '')}</span></div><button class="ib" data-a="plup" data-i="${i}" data-k="${j}" ${j ? '' : 'disabled'} style="transform:rotate(-90deg)">${ic('back')}</button><button class="ib" data-a="pldown" data-i="${i}" data-k="${j}" ${j < p2.tracks.length - 1 ? '' : 'disabled'} style="transform:rotate(90deg)">${ic('back')}</button><button class="ib" data-a="plrm" data-i="${i}" data-k="${j}">✕</button></div>`).join(''); }); }
+  else if (a === 'pldown') { const i = +d.i, k = +d.k, p = lists[i]; if (k < p.tracks.length - 1) { const x = p.tracks[k + 1]; p.tracks[k + 1] = p.tracks[k]; p.tracks[k] = x; store.set('lists', lists); } const p2 = lists[i]; go(() => { view.innerHTML = topb('Order of ' + p2.name) + p2.tracks.map((t, j) => `<div class="row"><div class="t"><b>${esc(t.title)}</b><span>${esc(t.artist || '')}</span></div><button class="ib" data-a="plup" data-i="${i}" data-k="${j}" ${j ? '' : 'disabled'} style="transform:rotate(-90deg)">${ic('back')}</button><button class="ib" data-a="pldown" data-i="${i}" data-k="${j}" ${j < p2.tracks.length - 1 ? '' : 'disabled'} style="transform:rotate(90deg)">${ic('back')}</button><button class="ib" data-a="plrm" data-i="${i}" data-k="${j}">✕</button></div>`).join(''); }); }
+  else if (a === 'plrm') { const i = +d.i, k = +d.k, p = lists[i]; p.tracks.splice(k, 1); store.set('lists', lists); const p2 = lists[i]; go(() => { view.innerHTML = topb('Order of ' + p2.name) + (p2.tracks.length ? p2.tracks.map((t, j) => `<div class="row"><div class="t"><b>${esc(t.title)}</b><span>${esc(t.artist || '')}</span></div><button class="ib" data-a="plup" data-i="${i}" data-k="${j}" ${j ? '' : 'disabled'} style="transform:rotate(-90deg)">${ic('back')}</button><button class="ib" data-a="pldown" data-i="${i}" data-k="${j}" ${j < p2.tracks.length - 1 ? '' : 'disabled'} style="transform:rotate(90deg)">${ic('back')}</button><button class="ib" data-a="plrm" data-i="${i}" data-k="${j}">✕</button></div>`).join('') : '<div class="msg">This playlist is empty.</div>'); }); }
   else if (a === 'plplay') { play(lists[+d.i].tracks, 0); }
   else if (a === 'dlall') { const l = reg[d.k]; let n = 0; for (const t of l) { if (!dls[t.id]) { toggleDl(t); n++; } } }
   else if (a === 'eqp') { const f = JSON.parse(view.dataset.f || '{}'); const p = EQP[+d.p]; (f.bands || []).forEach((b, i) => { const v = Math.max(f.min, Math.min(f.max, (p[Math.min(i, 4)] || 0))); NAT.setFx('eq' + i, v); }); pages.studio(); }
