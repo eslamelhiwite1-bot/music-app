@@ -512,8 +512,8 @@ pages.lib = function () {
     h += songList(l);
   }
   else if (sub === 'dev') {
-    if (devTracks === null) { loadDev(); h += '<div class="msg">Reading the music on this phone…</div>'; }
-    else if (devTracks.error) h += '<div class="msg">' + esc(devTracks.error) + '</div><div class="chips"><div class="chip" data-a="askmusic">Allow music access</div></div>';
+    if (devTracks === null) loadDev();
+    if (devTracks.error) h += '<div class="msg">' + esc(devTracks.error) + '</div><div class="chips"><div class="chip" data-a="askmusic">Allow music access</div></div>';
     else if (!devTracks.length) h += '<div class="msg">No music files on this phone yet. Copy songs onto it and they show up here.</div><div class="chips"><div class="chip" data-a="rescan">Scan again</div></div>';
     else h += '<div class="msg">' + devTracks.length + ' file' + (devTracks.length === 1 ? '' : 's') + ' on this phone</div>' + songList(devTracks.filter(match).slice(0, 300)) + '<div class="chips"><div class="chip" data-a="rescan">Scan again</div></div>';
   }
