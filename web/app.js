@@ -410,7 +410,7 @@ pages.home = async function () {
   const recent = []; const seen = new Set(); for (const t of hist.slice().reverse()) { if (!seen.has(t.id)) { seen.add(t.id); recent.push(t); } if (recent.length >= 15) break; }
   const most = Object.values(stats.by).sort((a, b) => b.n - a.n).slice(0, 15).map(x => x.t);
   if (!recent.length && most[0]) { recent.push(most[0]); }
-  if (recent[0]) { const k = keep(recent); h += `<div class="hhero"><img class="hbg" src="${esc(img(recent[0].art))}"><div class="hdim"></div><div class="hbrand">DJ Hwaity</div><div class="hbody"><img class="hart" src="${esc(img(recent[0].art))}"><div class="hmeta"><span class="onrep">On repeat</span><b>${esc(recent[0].title)}</b><button data-a="play" data-k="${k}" data-i="0">${ic('play')} Play</button></div></div></div>`; }
+  if (recent[0]) { const k = keep(recent); h += `<div class="hhero"><img class="hbg" src="${esc(img(recent[0].art))}"><div class="hdim"></div><div class="hbrand">DJ Hwaity</div><div class="hbody"><img class="hart" src="${esc(img(recent[0].art))}"><div class="hmeta"><span class="onrep">On repeat</span><b>${esc(recent[0].title)}</b><button id="hplay" data-a="hplay" data-k="${k}" data-i="0" data-tid="${esc(recent[0].id)}">${ic('play')} Play</button></div></div></div>`; }
   if (!recent[0]) h += '<h1>DJ Hwaity</h1>';
   h += '<div class="chips"><div class="chip" data-a="gacha">' + ic('dice') + ' Surprise me</div><div class="chip" data-a="trend">Trending (Audius)</div></div>';
   if (recent.length) h += '<h2>Recently played</h2><div class="hrow">' + recent.slice(0, 8).map((t, i) => `<div class="tile" data-a="play" data-k="${keep(recent)}" data-i="${i}"><img src="${esc(img(t.art))}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div>`).join('') + '</div>';
@@ -699,6 +699,8 @@ function applyState(s) {
   if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); }
   if (!s.err) lastErr = '';
   const sym = ic(playing ? 'pause' : 'play'); if (sym !== lastSym) { lastSym = sym; $('#mpp').innerHTML = sym; $('#pp').innerHTML = sym; }
+  const hp = $('#hplay');
+  if (hp) { const ht = hp.getAttribute('data-tid'), on = !!(playing && q[idx] && ht && q[idx].id === ht); const hh = ic(on ? 'pause' : 'play') + (on ? ' Pause' : ' Play'); if (hp.__s !== hh) { hp.__s = hh; hp.innerHTML = hh; } }
   const d = durMs || 1; $('#mprog i').style.width = (posMs / d * 100) + '%';
   const pk = $('#pkline');
   if (pk) { let line = ''; const nw = posMs / 1000 + lyrOff; if (lyrics.length) { for (let i = 0; i < lyrics.length; i++) { if (lyrics[i].t <= nw) line = lyrics[i].x; else break; } if (!line) line = lyrics[0].x; } pk.textContent = line || 'Lyrics'; }
@@ -812,6 +814,7 @@ const EQP = [[0, 0, 0, 0, 0], [500, 300, 0, 0, 0], [-200, 0, 300, 300, 0], [0, 0
 view.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a, d = el.dataset;
   if (a === 'back') back();
+  else if (a === 'hplay') { const t = reg[d.k] && reg[d.k][+d.i]; if (t && q[idx] && q[idx].id === t.id) { if (NAT) NAT.toggle(); else if (A.paused) A.play(); else A.pause(); } else { play(reg[d.k], +d.i); } }
   else if (a === 'play') { const l = reg[d.k]; play(l, +d.i); }
   else if (a === 'fav') { e.stopPropagation(); const t = reg[d.k][+d.i]; toggleFav(t); el.innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); el.classList.toggle('on', isFav(t)); }
   else if (a === 'menu') { e.stopPropagation(); trackMenu(reg[d.k][+d.i]); }
