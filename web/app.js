@@ -41,7 +41,7 @@ const fmt = s => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s 
 const PLACE = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" fill="#1b1b1d"/><g fill="#4a4a51"><circle cx="63" cy="108" r="15"/><rect x="74" y="52" width="8" height="58" rx="4"/><path d="M82 52c16 5 28 13 28 26V52z"/></g></svg>');
 const img = u => { if (!u) return PLACE; const z = S.saver ? 160 : 400; return u.replace(/=w\d+-h\d+/, '=w' + z + '-h' + z).replace(/=s\d+/, '=s' + z); };
 document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !t.dataset.fb) { t.dataset.fb = '1'; t.src = PLACE; } }, true);
-const jl = []; const jlog = m => { jl.unshift(new Date().toLocaleTimeString() + '  ' + m); if (jl.length > 100) jl.pop(); };
+const jl = []; const failed = {}; const jlog = m => { jl.unshift(new Date().toLocaleTimeString() + '  ' + m); if (jl.length > 100) jl.pop(); };
 window.onerror = (m, src, ln) => { jlog('JS error: ' + m + ' @' + ln); };
 window.addEventListener('unhandledrejection', e => jlog('JS promise error: ' + (e.reason && e.reason.message || e.reason)));
 let tmr; const toast = (m, ms) => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tmr); tmr = setTimeout(() => t.style.display = 'none', ms || 2400); };
@@ -254,7 +254,7 @@ const RECENTQ = () => { try { return JSON.parse(localStorage.getItem('recentq') 
 const addRecentQ = q => { const l = RECENTQ().filter(x => x !== q); l.unshift(q); localStorage.setItem('recentq', JSON.stringify(l.slice(0, 12))); };
 // ---------- rendering ----------
 const dlBadge = t => dls[t.id] ? '<span class="dlok">' + ic('check') + '</span>' : (dlProg[t.id] != null ? '<span class="dlspin"></span>' : (t.full === false ? '<span class="badge">30s</span>' : ''));
-function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" src="${esc(img(t.art))}"><div class="t"><b>${esc(t.title)}</b><span>${dlBadge(t)}<i>${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</i></span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${ic(isFav(t) ? 'heart' : 'heart0')}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">${ic('more')}</button></div>`; }
+function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" src="${esc(img(t.art))}"><div class="t"><b>${esc(t.title)}</b><span>${dlBadge(t)}<i>${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</i>${failed[t.id] ? '<i class="nf">No playable source</i>' : ''}</span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${ic(isFav(t) ? 'heart' : 'heart0')}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">${ic('more')}</button></div>`; }
 const songList = (tracks) => { const k = keep(tracks); return tracks.length ? tracks.map((t, i) => songRow(t, k, i)).join('') : '<div class="msg">Nothing here yet</div>'; };
 function card(x) { const rd = x.kind === 'artist' ? 'rd' : ''; return `<div class="card ${rd}" data-a="open" data-kind="${x.kind}" data-id="${esc(x.id)}" data-art="${esc(x.art)}" data-t="${esc(x.title)}"><img loading="lazy" src="${esc(img(x.art))}"><b>${esc(x.title)}</b><span>${esc(x.sub || '')}</span></div>`; }
 const carousel = (title, items) => items.length ? `<h2>${esc(title)}</h2><div class="car">${items.map(card).join('')}</div>` : '';
@@ -700,11 +700,11 @@ function applyState(s) {
       // own track title is the real song name, so use that instead of showing it.
       const _keys = artistKeys(_a);
       if (!_t || _keys.has(titleKey(_t))) { const _own_t = (q[idx] && q[idx].title) || ''; if (_own_t) _t = cleanTitle(_own_t, _a); }
-      $('#ftitle span').textContent = _t; $('#mtt').textContent = _t; $('#mta').textContent = (_a ? _a + ' · ' : '') + 'Audius';
+      $('#ftitle span').textContent = _t; $('#mtt').textContent = _t; $('#mta').textContent = 'Another upload by ' + (s.suba || _a || 'this artist');
     }
     else if (q[idx]) { $('#ftitle span').textContent = cleanTitle(q[idx].title, q[idx].artist); $('#mtt').textContent = cleanTitle(q[idx].title, q[idx].artist); $('#mta').textContent = cleanArtist(q[idx].artist); }
   }
-  if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); }
+  if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); $('#mta').textContent = s.err; if (idx >= 0 && q[idx] && q[idx].id) failed[q[idx].id] = 1; if (document.querySelector('#full .ft')) document.querySelector('#full .ft').textContent = s.err; }
   if (!s.err) lastErr = '';
   const sym = ic(playing ? 'pause' : 'play'); if (sym !== lastSym) { lastSym = sym; $('#mpp').innerHTML = sym; $('#pp').innerHTML = sym; const _pp2 = $('#ppp'); if (_pp2) _pp2.innerHTML = sym; }
   const hp = $('#hplay');
