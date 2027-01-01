@@ -254,7 +254,7 @@ const RECENTQ = () => { try { return JSON.parse(localStorage.getItem('recentq') 
 const addRecentQ = q => { const l = RECENTQ().filter(x => x !== q); l.unshift(q); localStorage.setItem('recentq', JSON.stringify(l.slice(0, 12))); };
 // ---------- rendering ----------
 const dlBadge = t => dls[t.id] ? (dls[t.id].missing ? '<span class="badge">!</span>' : '<span class="dlok">' + ic('check') + '</span>') : (dlProg[t.id] != null ? '<span class="dlspin"></span>' : (t.full === false ? '<span class="badge">30s</span>' : ''));
-function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" src="${esc(img(t.art))}"><div class="t"><b>${esc(t.title)}</b><span>${dlBadge(t)}<i>${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</i>${failed[t.id] ? '<i class="nf">No playable source</i>' : ''}</span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${ic(isFav(t) ? 'heart' : 'heart0')}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">${ic('more')}</button></div>`; }
+function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; const devArt = t.art && t.art.indexOf('dev:') === 0; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" ${devArt ? 'data-dev="' + esc(t.art.slice(4)) + '" ' : ''}src="${devArt ? PLACE : esc(img(t.art))}"><div class="t"><b>${esc(t.title)}</b><span>${dlBadge(t)}<i>${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</i>${failed[t.id] ? '<i class="nf">No playable source</i>' : ''}</span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${ic(isFav(t) ? 'heart' : 'heart0')}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">${ic('more')}</button></div>`; }
 const songList = (tracks) => { const k = keep(tracks); return tracks.length ? tracks.map((t, i) => songRow(t, k, i)).join('') : '<div class="msg">Nothing here yet</div>'; };
 function card(x) { const rd = x.kind === 'artist' ? 'rd' : ''; return `<div class="card ${rd}" data-a="open" data-kind="${x.kind}" data-id="${esc(x.id)}" data-art="${esc(x.art)}" data-t="${esc(x.title)}"><img loading="lazy" src="${esc(img(x.art))}"><b>${esc(x.title)}</b><span>${esc(x.sub || '')}</span></div>`; }
 const carousel = (title, items) => items.length ? `<h2>${esc(title)}</h2><div class="car">${items.map(card).join('')}</div>` : '';
@@ -520,10 +520,24 @@ pages.lib = function () {
   else if (sub === 'pl') h += '<div class="chips"><div class="chip" data-a="newpl">+ New playlist</div></div>' + (lists.length ? lists.map((p, i) => `<div class="row" data-a="openpl" data-i="${i}"><img src="${esc(img((p.tracks[0] || {}).art))}"><div class="t"><b>${esc(p.name)}</b><span>${p.tracks.length} songs</span></div></div>`).join('') : '<div class="msg">No playlists yet</div>');
   else h += hist.length ? songList(hist.slice().reverse().filter(match).slice(0, 100)) : '<div class="msg">No plays yet</div>';
   view.innerHTML = h;
+  if (sub === 'dev') fillDevArt();
   const qi = $('#libq');
   if (qi) qi.oninput = () => { store.set('libq', qi.value); const s = qi.value.toLowerCase(); for (const r of view.querySelectorAll('.row')) r.style.display = r.textContent.toLowerCase().includes(s) ? '' : 'none'; };
 };
 let devTracks = null;
+// covers for the phone's own songs: the phone hands them over as data, a web view cannot read them itself
+function fillDevArt() {
+  if (!NAT || !NAT.locArt) return;
+  const ims = [].slice.call(view.querySelectorAll('img[data-dev]')).slice(0, 60);
+  let i = 0;
+  const step = () => {
+    if (i >= ims.length) return;
+    const im = ims[i++];
+    try { const d = NAT.locArt(im.getAttribute('data-dev')); if (d) im.src = d; } catch (e) { }
+    setTimeout(step, 12);
+  };
+  step();
+}
 function loadDev() {
   devTracks = [];
   if (!NAT || !NAT.locList) { devTracks = { error: 'Reading the phone works inside the Android app' }; return; }
