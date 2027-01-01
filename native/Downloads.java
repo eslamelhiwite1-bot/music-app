@@ -67,12 +67,48 @@ public class Downloads {
         return "ok";
     }
 
+    /** Copies a song that lives on the phone into the app's own store, so it survives the original going away. */
+    static String keep(final Context c, final String id, final String url, final String meta) {
+        if (progress.containsKey(id)) return "busy";
+        if (prefs(c).contains(id)) return "have";
+        if (prefs(c).getAll().size() + progress.size() >= maxSongs(c)) return "limit_songs";
+        if (totalBytes(c) >= maxMb(c) * 1024L * 1024L) return "limit_storage";
+        progress.put(id, 0);
+        new Thread(new Runnable() { public void run() {
+            File dir = c.getExternalFilesDir("music");
+            if (dir == null) dir = new File(c.getFilesDir(), "music");
+            dir.mkdirs();
+            File out = new File(dir, id.replaceAll("[^A-Za-z0-9_-]", "_") + ".audio");
+            try {
+                android.net.Uri u = android.net.Uri.parse(url);
+                InputStream in = c.getContentResolver().openInputStream(u);
+                if (in == null) throw new Exception("noaccess");
+                long total = -1;
+                try { android.database.Cursor cur = c.getContentResolver().query(u, null, null, null, null);
+                      if (cur != null) { if (cur.moveToFirst()) { int i = cur.getColumnIndex(android.provider.OpenableColumns.SIZE); if (i >= 0) total = cur.getLong(i); } cur.close(); } } catch (Exception ig) { }
+                FileOutputStream fo = new FileOutputStream(out);
+                byte[] buf = new byte[16384]; int n; long got = 0;
+                while ((n = in.read(buf)) > 0) { fo.write(buf, 0, n); got += n; if (total > 0) progress.put(id, (int) (got * 100 / total)); }
+                fo.close(); in.close();
+                if (got < 1000) throw new Exception("empty");
+                JSONObject m = new JSONObject(meta);
+                m.put("path", out.getAbsolutePath()); m.put("bytes", got); m.remove("missing");
+                prefs(c).edit().putString(id, m.toString()).apply();
+            } catch (Exception e) {
+                out.delete();
+            }
+            progress.remove(id);
+        } }).start();
+        return "ok";
+    }
+
     static String list(Context c) {
         JSONArray a = new JSONArray();
         for (Map.Entry<String, ?> e : prefs(c).getAll().entrySet()) {
             try {
                 JSONObject m = new JSONObject((String) e.getValue());
-                if (new File(m.optString("path")).exists()) a.put(m); else prefs(c).edit().remove(e.getKey()).apply();
+                if (!new File(m.optString("path")).exists()) m.put("missing", true);
+                a.put(m);
             } catch (Exception x) { }
         }
         return a.toString();

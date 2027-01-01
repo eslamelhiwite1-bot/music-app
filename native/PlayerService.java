@@ -303,9 +303,13 @@ public class PlayerService extends Service {
                     ? android.net.Uri.fromFile(new java.io.File(src))
                     : android.net.Uri.parse(src);
             androidx.media3.datasource.DataSource.Factory df;
-            if (u == null || "file".equals(u.getScheme())) {
+            String sch = u == null ? "" : String.valueOf(u.getScheme());
+            if (u == null || "file".equals(sch)) {
                 // A downloaded track lives on the disk: a file data source, with no HTTP layer and no cache in front of it.
                 df = new androidx.media3.datasource.FileDataSource.Factory();
+            } else if ("content".equals(sch)) {
+                // A song from the phone's own library: the content resolver reads it, no network involved.
+                df = new androidx.media3.datasource.DefaultDataSource.Factory(this);
             } else {
                 DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                         .setUserAgent(ua != null && ua.length() > 0 ? ua : "Mozilla/5.0 (Linux; Android 13; Mobile)")

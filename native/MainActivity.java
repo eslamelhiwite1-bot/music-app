@@ -1,6 +1,9 @@
 package app.music.player;
 
 import android.Manifest;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
@@ -97,6 +100,19 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String dlProgress() { return Downloads.progressJson(); }
         @JavascriptInterface public void dlDelete(String id) { Downloads.delete(MainActivity.this, id); }
         @JavascriptInterface public long dlBytes() { return Downloads.totalBytes(MainActivity.this); }
+        @JavascriptInterface public String locList() { return Local.list(MainActivity.this); }
+        @JavascriptInterface public String dlKeep(String id, String url, String meta) { return Downloads.keep(MainActivity.this, id, url, meta); }
+        @JavascriptInterface public void askMusic() { try { MainActivity.this.runOnUiThread(new Runnable() { public void run() { MainActivity.this.askMusicPerm(); } }); } catch (Throwable t) { } }
+        @JavascriptInterface public boolean wifi() {
+            try {
+                ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                if (cm == null) return true;
+                Network n = cm.getActiveNetwork();
+                if (n == null) return false;
+                NetworkCapabilities c = cm.getNetworkCapabilities(n);
+                return c != null && c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+            } catch (Throwable t) { return true; }
+        }
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -138,8 +154,17 @@ public class MainActivity extends Activity {
         BotGuard.init(this);
         wv.loadUrl(APP_ORIGIN + "index.html");
         if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS, "android.permission.READ_MEDIA_AUDIO"}, 1);
+        } else {
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
         }
+    }
+
+    void askMusicPerm() {
+        try {
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.READ_MEDIA_AUDIO"}, 2);
+            else requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 2);
+        } catch (Throwable t) { }
     }
 
     @Override public void onBackPressed() {
