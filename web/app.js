@@ -37,7 +37,10 @@ YTM.setPost(post);
 // ---------- helpers ----------
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = s => { s = Math.max(0, s | 0); return (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
-const img = u => { if (!u) return ''; const z = S.saver ? 160 : 400; return u.replace(/=w\d+-h\d+/, '=w' + z + '-h' + z).replace(/=s\d+/, '=s' + z); };
+// Neutral tile for tracks with no cover: flat, dark, a quiet music note. No colour accent.
+const PLACE = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" fill="#1b1b1d"/><g fill="#4a4a51"><circle cx="63" cy="108" r="15"/><rect x="74" y="52" width="8" height="58" rx="4"/><path d="M82 52c16 5 28 13 28 26V52z"/></g></svg>');
+const img = u => { if (!u) return PLACE; const z = S.saver ? 160 : 400; return u.replace(/=w\d+-h\d+/, '=w' + z + '-h' + z).replace(/=s\d+/, '=s' + z); };
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !t.dataset.fb) { t.dataset.fb = '1'; t.src = PLACE; } }, true);
 const jl = []; const jlog = m => { jl.unshift(new Date().toLocaleTimeString() + '  ' + m); if (jl.length > 100) jl.pop(); };
 window.onerror = (m, src, ln) => { jlog('JS error: ' + m + ' @' + ln); };
 window.addEventListener('unhandledrejection', e => jlog('JS promise error: ' + (e.reason && e.reason.message || e.reason)));
@@ -202,7 +205,10 @@ async function searchAll(q) {
       if (t.length) { au = t; artName = sub; }
     }
   }
-  if (!artName && words.length <= 2 && au.length >= 3) artName = q.trim();
+  // A short query that merely returns many Audius hits is not an artist name: anyone can
+  // upload under any name, so demand that the top hit's uploader actually carries the query.
+  const topAuArtist = au[0] && au[0].artist ? swords(au[0].artist).join(' ') : '';
+  if (!artName && words.length <= 2 && au.length >= 3 && typed && topAuArtist.indexOf(typed) >= 0) artName = q.trim();
   const jobs = {
     sum: yt ? safe2(YTM.searchAllShelves(q), { top: null, shelves: [] }) : { top: null, shelves: [] },
     songs: yt ? safe(YTM.search(q, 'songs')) : [],
@@ -221,7 +227,9 @@ async function searchAll(q) {
     const full = await safe(srcAudius.artistTracks(artName));
     if (full.length) { songs = full; art.art = full[0].art || art.art; }
   }
-  songs = dedupe(songs.concat(ytSongs.map(YTM.toTrack)));
+  // The YouTube Music catalogue comes first: it is the real one, and Audius is full of
+  // uploads whose names collide with a song title. Audius stays in the list, below.
+  songs = dedupe(ytSongs.map(YTM.toTrack).concat(songs));
   const pool = [].concat(r.sum.top ? [r.sum.top] : [], artists.slice(0, 3), ytSongs.slice(0, 10), albums.slice(0, 3));
   const top = art || pickTop(pool, q);
   return { top, songs, videos: [], albums, artists, playlists: [], more: [] };
@@ -669,7 +677,7 @@ function onTrack(t) {
   curId = t.id; curArtist = t.artist || ''; lyrics = []; lyrIdx = -1; lyrOff = 0; srcTag = '';
   showMini(true);
   $('#mimg').src = img(t.art); $('#mtt').textContent = cleanTitle(t.title, t.artist); $('#mta').textContent = cleanArtist(t.artist);
-  $('#art').src = t.art || ''; $('#bg').src = img(t.art); $('#bgc').src = img(t.art); $('#fcodec').textContent = t.src || ''; $('#fcodec').style.display = t.src ? '' : 'none'; $('#ftitle span').textContent = cleanTitle(t.title, t.artist); $('#fart').textContent = t.artist; $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t));
+  $('#art').src = img(t.art); $('#bg').src = img(t.art); $('#bgc').src = img(t.art); $('#fcodec').textContent = t.src || ''; $('#fcodec').style.display = t.src ? '' : 'none'; $('#ftitle span').textContent = cleanTitle(t.title, t.artist); $('#fart').textContent = t.artist; $('#flike').innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); $('#flike').classList.toggle('on', isFav(t));
   hist.push({ id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full, ts: Date.now() }); if (hist.length > 500) hist.shift(); store.set('hist', hist);
   const st = stats.by[t.id] || (stats.by[t.id] = { n: 0, ms: 0, t: { id: t.id, title: t.title, artist: t.artist, art: t.art, dur: t.dur, vid: t.vid, url: t.url, src: t.src, full: t.full } }); st.n++;
   store.set('stats', stats); fetchLyrics(t); updDl();
@@ -822,7 +830,7 @@ view.addEventListener('click', async e => {
   else if (a === 'fav') { e.stopPropagation(); const t = reg[d.k][+d.i]; toggleFav(t); el.innerHTML = ic(isFav(t) ? 'heart' : 'heart0'); el.classList.toggle('on', isFav(t)); }
   else if (a === 'menu') { e.stopPropagation(); trackMenu(reg[d.k][+d.i]); }
   else if (a === 'open') { if (d.kind === 'album') openAlbum(d.id, d.art, d.t); else if (d.kind === 'artist') openArtist(d.id, d.t); else if (d.kind === 'playlist') openPlaylist(d.id, d.t, d.art); }
-  else if (a === 'type') { stype = d.t; document.querySelectorAll('#types .chip').forEach(c => c.classList.toggle('on', c.dataset.t === stype)); runSearch(); }
+  else if (a === 'type') { const qi = $('#q'); if (qi && qi.value.trim()) sq = qi.value.trim(); stype = d.t; document.querySelectorAll('#types .chip').forEach(c => c.classList.toggle('on', c.dataset.t === stype)); runSearch(); }
   else if (a === 'mood') { sq = d.t; addRecentQ(sq); pages.search(); }
   else if (a === 'sug') { sq = d.t; addRecentQ(sq); pages.search(); }
   else if (a === 'clearq') { localStorage.removeItem('recentq'); idleSearch(); }
