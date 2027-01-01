@@ -302,15 +302,21 @@ public class PlayerService extends Service {
             android.net.Uri u = src.startsWith("/")
                     ? android.net.Uri.fromFile(new java.io.File(src))
                     : android.net.Uri.parse(src);
-            DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
-                    .setUserAgent(ua != null && ua.length() > 0 ? ua : "Mozilla/5.0 (Linux; Android 13; Mobile)")
-                    .setConnectTimeoutMs(15000)
-                    .setReadTimeoutMs(20000)
-                    .setAllowCrossProtocolRedirects(true);
-            androidx.media3.datasource.DataSource.Factory df = hf;
-            if (cache != null) {
-                df = new CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(hf)
-                        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+            androidx.media3.datasource.DataSource.Factory df;
+            if (u == null || "file".equals(u.getScheme())) {
+                // A downloaded track lives on the disk: a file data source, with no HTTP layer and no cache in front of it.
+                df = new androidx.media3.datasource.FileDataSource.Factory();
+            } else {
+                DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
+                        .setUserAgent(ua != null && ua.length() > 0 ? ua : "Mozilla/5.0 (Linux; Android 13; Mobile)")
+                        .setConnectTimeoutMs(15000)
+                        .setReadTimeoutMs(20000)
+                        .setAllowCrossProtocolRedirects(true);
+                df = hf;
+                if (cache != null) {
+                    df = new CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(hf)
+                            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+                }
             }
             ProgressiveMediaSource ms = new ProgressiveMediaSource.Factory(df).createMediaSource(MediaItem.fromUri(u));
             player.setMediaSource(ms);
