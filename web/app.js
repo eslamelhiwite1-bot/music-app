@@ -366,7 +366,7 @@ function wireSheet() {
   peek.dataset.wired = '1';
   applySheet(sheetV);
   peek.addEventListener('pointerdown', e => {
-    if (e.target.closest('button,input')) return;
+    if (e.target.closest('button,input,.pkctl,#lyr')) return;
     sheetDrag = { y: e.clientY, v0: sheetV, moved: 0 };
     try { peek.setPointerCapture(e.pointerId); } catch (err) { }
   });
