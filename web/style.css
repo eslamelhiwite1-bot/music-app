@@ -178,12 +178,12 @@ body.pure,body.pure #view,body.pure #nav{background:#000}
 body.noanim *{transition:none!important;animation:none!important}
 .card img,.hero img{border-radius:var(--cr)}
 
-.hhero{position:relative;margin:0 0 10px;height:52vh;min-height:330px;overflow:hidden}
+.hhero{position:relative;margin:0 0 6px;padding:6px 0 2px;overflow:hidden}
 .hhero>img.hbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(18px) saturate(1.25) brightness(.52);transform:scale(1.16)}
 .hhero .hdim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.15) 38%,rgba(0,0,0,.72) 72%,#000 100%)}
-.hhero .hbody{position:absolute;left:var(--gap);right:var(--gap);bottom:24px;display:flex;gap:16px;align-items:flex-end}
-.hhero .hart{width:120px;height:120px;border-radius:18px;object-fit:cover;flex:none;box-shadow:0 18px 44px #000000a6}
-.hhero .hmeta{flex:1;min-width:0}
+.hhero .hbody{position:relative;padding:0 var(--gap)}
+.hhero .hart{display:block;width:80%;max-width:560px;aspect-ratio:1/1;height:auto;margin:0 auto;border-radius:24px;object-fit:cover;box-shadow:0 26px 64px #000000b8}
+.hhero .hmeta{margin-top:20px}
 .hhero .htext{position:absolute;left:var(--gap);right:var(--gap);bottom:26px}
 .hhero .hbrand{position:absolute;top:22px;left:var(--gap);color:#fff;font-size:22px;font-weight:800;letter-spacing:-.035em;z-index:2;text-shadow:0 2px 16px #00000080}
 .hhero .onrep{display:block;color:#cfd3dd;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-bottom:9px}
