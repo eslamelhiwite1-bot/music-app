@@ -366,7 +366,7 @@ function wireSheet() {
   peek.dataset.wired = '1';
   applySheet(sheetV);
   peek.addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) return;
+    if (e.target.closest('button,input')) return;
     sheetDrag = { y: e.clientY, v0: sheetV, moved: 0 };
     try { peek.setPointerCapture(e.pointerId); } catch (err) { }
   });
@@ -698,13 +698,13 @@ function applyState(s) {
   }
   if (s.err && s.err !== lastErr) { lastErr = s.err; toast(s.err, 8000); jlog('Playback: ' + s.err); }
   if (!s.err) lastErr = '';
-  const sym = ic(playing ? 'pause' : 'play'); if (sym !== lastSym) { lastSym = sym; $('#mpp').innerHTML = sym; $('#pp').innerHTML = sym; }
+  const sym = ic(playing ? 'pause' : 'play'); if (sym !== lastSym) { lastSym = sym; $('#mpp').innerHTML = sym; $('#pp').innerHTML = sym; const _pp2 = $('#ppp'); if (_pp2) _pp2.innerHTML = sym; }
   const hp = $('#hplay');
   if (hp) { const ht = hp.getAttribute('data-tid'), on = !!(playing && q[idx] && ht && q[idx].id === ht); const hh = ic(on ? 'pause' : 'play') + (on ? ' Pause' : ' Play'); if (hp.__s !== hh) { hp.__s = hh; hp.innerHTML = hh; } }
   const d = durMs || 1; $('#mprog i').style.width = (posMs / d * 100) + '%';
   const pk = $('#pkline');
   if (pk) { let line = ''; const nw = posMs / 1000 + lyrOff; if (lyrics.length) { for (let i = 0; i < lyrics.length; i++) { if (lyrics[i].t <= nw) line = lyrics[i].x; else break; } if (!line) line = lyrics[0].x; } pk.textContent = line || 'Lyrics'; }
-  if (!seeking) { $('#seek').value = posMs / d * 1000; $('#seek').style.setProperty('--p', (posMs / d * 100) + '%'); $('#cur').textContent = fmt(posMs / 1000); $('#dur').textContent = fmt(d / 1000); }
+  if (!seeking) { $('#seek').value = posMs / d * 1000; $('#seek').style.setProperty('--p', (posMs / d * 100) + '%'); $('#cur').textContent = fmt(posMs / 1000); $('#dur').textContent = fmt(d / 1000); const _ps = $('#pseek'); if (_ps) { _ps.value = posMs / d * 1000; _ps.style.setProperty('--p', (posMs / d * 100) + '%'); $('#pcur').textContent = fmt(posMs / 1000); $('#pdur').textContent = fmt(d / 1000); } }
   $('#fart').textContent = s.err ? 'Error: ' + s.err : (q[idx] ? q[idx].artist : (s.suba || '')) + (s.buf ? '  · loading…' : (srcTag ? '  · ' + srcTag : ''));
   $('#fart').style.color = s.err ? '#ff6b6b' : '';
   $('#bslt').textContent = s.sleep ? Math.ceil(s.sleep / 60) + 'm' : 'Sleep';
@@ -730,6 +730,9 @@ $('#seek').oninput = () => { seeking = true; $('#seek').style.setProperty('--p',
 $('#seek').onchange = () => { const ms = $('#seek').value / 1000 * durMs; if (NAT) NAT.seek(ms | 0); else A.currentTime = ms / 1000; seeking = false; };
 const tgl = () => NAT ? (lastErr ? NAT.retry() : NAT.toggle()) : (A.paused ? A.play() : A.pause());
 $('#pp').onclick = tgl; $('#mpp').onclick = e => { e.stopPropagation(); tgl(); };
+$('#ppp').onclick = tgl; $('#pprev').onclick = () => NAT && NAT.prev(); $('#pnext').onclick = () => NAT && NAT.next();
+$('#pseek').oninput = () => { seeking = true; $('#pseek').style.setProperty('--p', ($('#pseek').value / 10) + '%'); $('#pcur').textContent = fmt($('#pseek').value / 1000 * durMs / 1000); };
+$('#pseek').onchange = () => { const ms = $('#pseek').value / 1000 * durMs; if (NAT) NAT.seek(ms | 0); else A.currentTime = ms / 1000; seeking = false; };
 $('#next').onclick = () => NAT && NAT.next(); $('#mnext').onclick = e => { e.stopPropagation(); NAT && NAT.next(); }; $('#prev').onclick = () => NAT && NAT.prev();
 $('#shuf').onclick = () => { shuffle = !shuffle; $('#shuf').style.color = shuffle ? 'var(--ac)' : ''; NAT && NAT.setShuffle(shuffle); };
 $('#rep').onclick = () => { repeat = (repeat + 1) % 3; $('#rep').style.color = repeat ? 'var(--ac)' : ''; $('#rep').innerHTML = ic(repeat === 2 ? 'repeat1' : 'repeat'); NAT && NAT.setRepeat(repeat); };
@@ -854,7 +857,7 @@ window.hwBack = () => { if ($('#sheet').style.display === 'flex') { closeSheet()
 applyLook(); pushProviders();
 (function () {
   const set = (sel, n) => { const e = $(sel); if (e) e.innerHTML = ic(n); };
-  set('#mpp', 'play'); set('#pp', 'play'); set('#mnext', 'next'); set('#next', 'next'); set('#prev', 'prev'); set('#shuf', 'shuffle'); set('#rep', 'repeat'); set('#close', 'down'); set('#fmenu', 'more'); set('#flike', 'heart0');
+  set('#mpp', 'play'); set('#pp', 'play'); set('#mnext', 'next'); set('#next', 'next'); set('#prev', 'prev'); set('#ppp', 'play'); set('#pprev', 'prev'); set('#pnext', 'next'); set('#shuf', 'shuffle'); set('#rep', 'repeat'); set('#close', 'down'); set('#fmenu', 'more'); set('#flike', 'heart0');
   set('#bli', 'lyrics'); set('#bqi', 'queue'); set('#bdli', 'download'); set('#bsli', 'moon'); set('#bsti', 'tune');
   [['home', 'home'], ['search', 'search'], ['lib', 'lib'], ['more', 'gear']].forEach(([v, n]) => { const e = document.querySelector('#nav [data-v=' + v + '] span'); if (e) e.innerHTML = ic(n); });
   document.querySelectorAll('.chip[data-a=gacha]').forEach(e => { });
