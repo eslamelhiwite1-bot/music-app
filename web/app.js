@@ -710,6 +710,18 @@ function applyState(s) {
   syncLyr();
 }
 if (NAT) setInterval(() => { try { applyState(JSON.parse(NAT.state())); } catch (e) { } }, 400);
+// The WebView can be recreated while the engine keeps playing (app backgrounded and
+// reopened, low memory, rotation). Ask the engine what it is playing and put the queue,
+// track, position and mini player back instead of starting from an empty page.
+if (NAT) { try {
+  const s0 = JSON.parse(NAT.state()), qs = JSON.parse(NAT.queue() || '[]');
+  if (qs && qs.length && s0.idx >= 0 && s0.idx < qs.length) {
+    q = qs; idx = s0.idx;
+    if (typeof s0.shuffle === 'boolean') shuffle = s0.shuffle;
+    if (typeof s0.repeat === 'number') repeat = s0.repeat;
+    onTrack(q[idx]); playing = !!s0.playing; applyState(s0);
+  }
+} catch (e) { } }
 else { A.ontimeupdate = () => applyState({ playing: !A.paused, pos: A.currentTime * 1000, dur: (A.duration || 0) * 1000, idx, src: '' }); A.onplay = A.onpause = A.ontimeupdate; A.onended = () => { if (idx + 1 < q.length) { idx++; sendQueue(true); } }; }
 let seeking = false;
 $('#seek').oninput = () => { seeking = true; $('#seek').style.setProperty('--p', ($('#seek').value / 10) + '%'); $('#cur').textContent = fmt($('#seek').value / 1000 * durMs / 1000); };
