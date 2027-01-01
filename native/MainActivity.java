@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setShuffle(boolean b) { PlayerService.setShuffle(b); }
         @JavascriptInterface public void setRepeat(int m) { PlayerService.setRepeat(m); }
         @JavascriptInterface public String state() { return PlayerService.state(); }
+        @JavascriptInterface public String queue() { return PlayerService.queueJson(); }
         @JavascriptInterface public String fxInfo() { return PlayerService.fxInfo(); }
         @JavascriptInterface public void setFx(String k, float v) { PlayerService.setFxVal(k, v); }
         @JavascriptInterface public void setProviders(String order, boolean offline) { Resolver.order = order; Resolver.offline = offline; }

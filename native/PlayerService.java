@@ -74,6 +74,7 @@ public class PlayerService extends Service {
     PowerManager.WakeLock wl;
 
     JSONArray q = new JSONArray();
+    volatile String qJsonCache = "[]";
     int idx = -1;
     boolean shuffle = false;
     int repeat = 0; // 0 off, 1 all, 2 one
@@ -236,7 +237,7 @@ public class PlayerService extends Service {
 
     // ---------- queue / transport (always on main thread) ----------
     void setQueueInternal(String json, int start, boolean play) {
-        try { q = new JSONArray(json); } catch (Exception e) { q = new JSONArray(); }
+        try { q = new JSONArray(json); qJsonCache = json; } catch (Exception e) { q = new JSONArray(); qJsonCache = "[]"; }
         history.clear();
         if (q.length() == 0) return;
         idx = Math.max(0, Math.min(start, q.length() - 1));
@@ -595,10 +596,14 @@ public class PlayerService extends Service {
         long left = s.sleepAt > 0 ? Math.max(0, (s.sleepAt - System.currentTimeMillis()) / 1000) : 0;
         return "{\"playing\":" + s.cPlaying + ",\"pos\":" + s.cPos + ",\"dur\":" + s.cDur + ",\"idx\":" + s.cIdx
                 + ",\"buf\":" + s.cBuffering + ",\"sleep\":" + left + ",\"src\":\"" + s.cSrc + "\",\"err\":" + org.json.JSONObject.quote(s.cErr)
-                + ",\"sub\":" + org.json.JSONObject.quote(s.cSub) + ",\"suba\":" + org.json.JSONObject.quote(s.cSubA) + "}";
+                + ",\"sub\":" + org.json.JSONObject.quote(s.cSub) + ",\"suba\":" + org.json.JSONObject.quote(s.cSubA)
+                + ",\"shuffle\":" + s.shuffle + ",\"repeat\":" + s.repeat + "}";
     }
 
     static String fxInfo() { return inst == null ? "{}" : inst.fxInfoJson(); }
+
+    // Full queue as last handed to the engine, so a reloaded page can rehydrate.
+    static String queueJson() { PlayerService s = inst; return s == null ? "[]" : s.qJsonCache; }
 
     @Override public void onTaskRemoved(Intent rootIntent) { super.onTaskRemoved(rootIntent); }
 
