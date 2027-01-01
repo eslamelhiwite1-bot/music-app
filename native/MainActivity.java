@@ -101,6 +101,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void dlDelete(String id) { Downloads.delete(MainActivity.this, id); }
         @JavascriptInterface public long dlBytes() { return Downloads.totalBytes(MainActivity.this); }
         @JavascriptInterface public String locList() { return Local.list(MainActivity.this); }
+        @JavascriptInterface public String locArt(String albumId) { return Local.art(MainActivity.this, albumId); }
         @JavascriptInterface public String dlKeep(String id, String url, String meta) { return Downloads.keep(MainActivity.this, id, url, meta); }
         @JavascriptInterface public void askMusic() { try { MainActivity.this.runOnUiThread(new Runnable() { public void run() { MainActivity.this.askMusicPerm(); } }); } catch (Throwable t) { } }
         @JavascriptInterface public boolean wifi() {
