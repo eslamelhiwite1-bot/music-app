@@ -351,7 +351,7 @@ public class Resolver {
                 JSONObject t = arr.getJSONObject(i);
                 String un = t.getJSONObject("user").optString("name");
                 double d = t.optDouble("duration", 0);
-                boolean mine = similar(un, a) || similar(t.optString("title"), a) || norm(t.optString("title")).contains(norm(a));
+                boolean mine = similar(un, a);
                 if (mine && d >= 60) {
                     r.url = "https://api.audius.co/v1/tracks/" + t.getString("id") + "/stream?app_name=djhwaity";
                     r.ua = "DJHwaity"; r.src = "Audius";
@@ -410,7 +410,7 @@ public class Resolver {
             if (r.url.length() > 0) return r;
         }
         r = new Res();
-        r.err = "No source could play this song. See Log.";
+        r.err = "No playable source for this song.";
         return r;
     }
 }
