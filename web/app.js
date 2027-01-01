@@ -246,7 +246,7 @@ const RECENTQ = () => { try { return JSON.parse(localStorage.getItem('recentq') 
 const addRecentQ = q => { const l = RECENTQ().filter(x => x !== q); l.unshift(q); localStorage.setItem('recentq', JSON.stringify(l.slice(0, 12))); };
 // ---------- rendering ----------
 const dlBadge = t => dls[t.id] ? '<span class="dlok">' + ic('check') + '</span>' : (dlProg[t.id] != null ? '<span class="dlspin"></span>' : (t.full === false ? '<span class="badge">30s</span>' : ''));
-function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" src="${esc(img(t.art))}"><div class="t"><b>${esc(t.title)}</b><span>${dlBadge(t)}${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${ic(isFav(t) ? 'heart' : 'heart0')}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">${ic('more')}</button></div>`; }
+function songRow(t, k, i) { const cur = q[idx] && q[idx].id === t.id; return `<div class="row ${cur ? 'cur' : ''}" data-a="play" data-k="${k}" data-i="${i}"><img loading="lazy" src="${esc(img(t.art))}"><div class="t"><b>${esc(t.title)}</b><span>${dlBadge(t)}<i>${esc(t.artist)}${t.dur ? ' · ' + fmt(t.dur) : ''}</i></span></div><button class="ib ${isFav(t) ? 'on' : ''}" data-a="fav" data-k="${k}" data-i="${i}">${ic(isFav(t) ? 'heart' : 'heart0')}</button><button class="ib" data-a="menu" data-k="${k}" data-i="${i}">${ic('more')}</button></div>`; }
 const songList = (tracks) => { const k = keep(tracks); return tracks.length ? tracks.map((t, i) => songRow(t, k, i)).join('') : '<div class="msg">Nothing here yet</div>'; };
 function card(x) { const rd = x.kind === 'artist' ? 'rd' : ''; return `<div class="card ${rd}" data-a="open" data-kind="${x.kind}" data-id="${esc(x.id)}" data-art="${esc(x.art)}" data-t="${esc(x.title)}"><img loading="lazy" src="${esc(img(x.art))}"><b>${esc(x.title)}</b><span>${esc(x.sub || '')}</span></div>`; }
 const carousel = (title, items) => items.length ? `<h2>${esc(title)}</h2><div class="car">${items.map(card).join('')}</div>` : '';
@@ -496,7 +496,7 @@ pages.lib = function () {
     h += '<h2>Recently played</h2>' + (hist.length ? songList(hist.slice().reverse().filter(match).slice(0, 60)) : '<div class="msg">No plays yet</div>');
   }
   else if (sub === 'fav') h += favs.length ? songList(favs.slice().reverse().filter(match)) : '<div class="msg">No favorites yet</div>';
-  else if (sub === 'dl') { const l = Object.values(dls).map(d => d.t).filter(match); h += `<div class="msg">${l.length} songs · ${(Object.values(dls).reduce((a, d) => a + (d.bytes || 0), 0) / 1048576).toFixed(0)} MB offline</div>` + songList(l); }
+  else if (sub === 'dl') { const l = Object.values(dls).map(d => d.t).filter(match); h += `<div class="msg">${l.length} song${l.length === 1 ? '' : 's'} · ${(Object.values(dls).reduce((a, d) => a + (d.bytes || 0), 0) / 1048576).toFixed(0)} MB offline</div>` + songList(l); }
   else if (sub === 'pl') h += '<div class="chips"><div class="chip" data-a="newpl">+ New playlist</div></div>' + (lists.length ? lists.map((p, i) => `<div class="row" data-a="openpl" data-i="${i}"><img src="${esc(img((p.tracks[0] || {}).art))}"><div class="t"><b>${esc(p.name)}</b><span>${p.tracks.length} songs</span></div></div>`).join('') : '<div class="msg">No playlists yet</div>');
   else h += hist.length ? songList(hist.slice().reverse().filter(match).slice(0, 100)) : '<div class="msg">No plays yet</div>';
   view.innerHTML = h;
@@ -615,7 +615,7 @@ async function openAlbum(id, art, title) {
       const a = await YTM.album(id); const arts = art || a.head.art;
       const tracks = a.tracks.map(t => Object.assign(t, { art: arts }));
       const k = keep(tracks);
-      view.innerHTML = topb(a.head.title || title) + `<div class="hero"><img src="${esc(img(arts))}"><div><b>${esc(a.head.title || title)}</b><div style="color:var(--mu);font-size:13px">${esc(a.head.sub || a.artist)} · ${tracks.length} songs</div><button data-a="play" data-k="${k}" data-i="0">Play</button> <button data-a="dlall" data-k="${k}" style="background:var(--card2);color:var(--tx)">Download all</button></div></div>` + tracks.map((t, i) => songRow(t, k, i)).join('');
+      view.innerHTML = topb(a.head.title || title) + `<div class="hero"><img src="${esc(img(arts))}"><div><b>${esc(a.head.title || title)}</b><div style="color:var(--mu);font-size:13px">${esc(a.head.sub || a.artist)} · ${tracks.length} song${tracks.length === 1 ? '' : 's'}</div><button data-a="play" data-k="${k}" data-i="0">Play</button> <button data-a="dlall" data-k="${k}" style="background:var(--card2);color:var(--tx)">Download all</button></div></div>` + tracks.map((t, i) => songRow(t, k, i)).join('');
     } catch (e) { view.innerHTML = topb(title || 'Album') + '<div class="msg">Could not load this album</div>'; }
   });
 }
@@ -627,7 +627,7 @@ async function openArtist(id, title) {
       try {
         const tracks = await srcAudius.artistTracks(name);
         const k = keep(tracks);
-        view.innerHTML = topb(name) + `<div class="hero"><img src="${esc(img((tracks[0] && tracks[0].art) || ''))}" style="border-radius:50%"><div><b>${esc(name)}</b><div style="color:var(--mu);font-size:13px">${tracks.length} songs · Audius</div><button data-a="play" data-k="${k}" data-i="0">Play</button></div></div>` + songList(tracks);
+        view.innerHTML = topb(name) + `<div class="hero"><img src="${esc(img((tracks[0] && tracks[0].art) || ''))}" style="border-radius:50%"><div><b>${esc(name)}</b><div style="color:var(--mu);font-size:13px">${tracks.length} song${tracks.length === 1 ? '' : 's'} · Audius</div><button data-a="play" data-k="${k}" data-i="0">Play</button></div></div>` + songList(tracks);
       } catch (e) { view.innerHTML = topb(title || 'Artist') + '<div class="msg">Could not load this artist</div>'; }
     });
     return;
