@@ -20,7 +20,7 @@ img{background:var(--card2)}
 #view::-webkit-scrollbar{display:none}
 h1{font-size:40px;line-height:1.02;font-weight:800;letter-spacing:-.035em;margin:14px var(--gap) 20px}
 h2{font-size:19px;font-weight:800;letter-spacing:-.03em;color:var(--tx);margin:30px var(--gap) 14px}
-h3{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--mu);margin:28px var(--gap) 12px}
+h3{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#b9bcc6;margin:26px var(--gap) 10px}
 .top{display:flex;align-items:center;gap:2px;padding:2px 8px 4px}
 .top h1{font-size:20px;letter-spacing:-.01em;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .back{display:flex;width:40px;height:40px;align-items:center;justify-content:center;color:var(--tx)}
@@ -41,8 +41,8 @@ h3{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
 .ring::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#000}
 .dlspin{width:16px;height:16px;border:2px solid #2a2a2a;border-top-color:#e0e0e0;border-radius:50%;display:inline-block;margin-left:8px;vertical-align:-3px;animation:dspin .9s linear infinite}
 @keyframes dspin{to{transform:rotate(360deg)}}
-.dlok{display:inline-flex;align-items:center;margin-left:8px;color:#e0e0e0}
-.dlok svg{width:16px;height:16px}
+.dlok{display:inline-flex;align-items:center;margin-right:6px;color:#9b9ba1;vertical-align:-2px}
+.dlok svg{width:13px;height:13px}
 .badge{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;background:transparent;border:1px solid var(--line);color:var(--mu);padding:2px 6px;border-radius:5px;margin-left:8px;font-weight:600;vertical-align:1px}
 .ib{background:none;border:0;color:var(--mu);display:flex;align-items:center;justify-content:center;font-size:22px;padding:8px;border-radius:50%}
 .ib svg{width:20px;height:20px}
