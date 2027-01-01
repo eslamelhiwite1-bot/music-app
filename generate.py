@@ -12,7 +12,7 @@ w("android/app/build.gradle", f"""plugins {{ id 'com.android.application' }}
 android {{
   namespace '{PKG}'
   compileSdk 34
-  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 60; versionName '1.3.55' }}
+  defaultConfig {{ applicationId '{PKG}'; minSdk 26; targetSdk 34; versionCode 61; versionName '1.3.56' }}
   compileOptions {{ sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled true }}
   packaging {{ resources {{ excludes += ['META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.kotlin_module', 'META-INF/io.netty.versions.properties'] }} }}
 }}
