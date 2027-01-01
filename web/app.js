@@ -857,3 +857,6 @@ applyLook(); pushProviders();
   document.querySelectorAll('.chip[data-a=gacha]').forEach(e => { });
 })();
 setTab('home');
+
+// TEMP TEST HOOK: reload the page once playback is running, to prove rehydration.
+if (NAT) setTimeout(() => location.reload(), 45000);
